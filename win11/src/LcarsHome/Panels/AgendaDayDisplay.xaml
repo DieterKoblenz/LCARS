@@ -4,7 +4,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:g="clr-namespace:LcarsHome.Gluon"
     xmlns:p="clr-namespace:LcarsHome.Panels"
-    Width="1280" Height="1024" FontName="Impact" FontPt="24">
+    Width="473" Height="362" FontName="Impact" FontPt="24">
     <g:DisplayBar x:Name="daybar" Canvas.Left="0" Canvas.Top="0" Width="265" Height="61" TabIndex="0" ColorNormal="ControlNormal" ImageLeftTop="WindowCurveNormal" ScaleLeftTop="0.5" ImageLeftBottom="WindowCurveFlipY" ScaleLeftBottom="0.5" ScaleFixedWidth="True" Anchor="Top,Left,Right">
         <g:DisplayLabel x:Name="daylabel" Canvas.Left="9" Canvas.Top="11" Width="51" Height="39" TabIndex="0" FontName="Impact" FontPt="24" Text="35" TextAlign="TopRight" ColorText="ControlNormalText" ColorBackground="ControlNormal" />
         <g:DisplayLabel x:Name="daynamelabel" Canvas.Left="66" Canvas.Top="11" Width="120" Height="39" TabIndex="0" FontName="Impact" FontPt="24" Text="Monday" ColorText="ControlNormalText" ColorBackground="ControlNormal" AutoSize="True" />

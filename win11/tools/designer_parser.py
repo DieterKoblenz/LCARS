@@ -45,7 +45,8 @@ def parse(path):
             lines.append(raw)
     for line in lines:
         m = NEW.match(line)
-        if m and m.group(1) not in ctls:
+        # Controls are camelCase fields; `this.Size = new Size(...)` and the like are root properties.
+        if m and m.group(1) not in ctls and m.group(1)[0].islower():
             ctls[m.group(1)] = Ctl(m.group(1), m.group(2).split('.')[-1])
             continue
         m = EVENT.match(line)

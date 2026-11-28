@@ -4,7 +4,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:g="clr-namespace:LcarsHome.Gluon"
     xmlns:p="clr-namespace:LcarsHome.Panels"
-    Width="1280" Height="1024" FontName="Impact" FontPt="24">
+    Width="950" Height="440" FontName="Impact" FontPt="24">
     <g:DisplayLabel x:Name="displayLabel1" Canvas.Left="0" Canvas.Top="20" Width="438" Height="60" TabIndex="20" FontName="Impact" FontPt="36" Text="SYSTEM DIAGNOSTICS" ColorText="ControlColor2" ColorBackground="WindowBackground" ClickSound="" AutoSize="True" />
     <g:DisplayLabel x:Name="librarysizelabel" Canvas.Left="212" Canvas.Top="107" Width="82" Height="29" TabIndex="21" FontName="Impact" FontPt="18" Text="999 GB" ColorText="ControlColor4" ColorBackground="WindowBackground" ClickSound="" AutoEllipsis="True" AutoSize="True" />
     <g:DisplayLabel x:Name="displayLabel2" Canvas.Left="40" Canvas.Top="107" Width="166" Height="29" TabIndex="21" FontName="Impact" FontPt="18" Text="Library Storage:" ColorText="ControlColor3" ColorBackground="WindowBackground" ClickSound="" AutoEllipsis="True" AutoSize="True" />

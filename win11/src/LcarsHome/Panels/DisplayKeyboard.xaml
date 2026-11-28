@@ -4,7 +4,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:g="clr-namespace:LcarsHome.Gluon"
     xmlns:p="clr-namespace:LcarsHome.Panels"
-    Width="1280" Height="1024" FontName="Impact" FontPt="24">
+    Width="905" Height="227" FontName="Impact" FontPt="24">
     <g:DisplayButton x:Name="buttonq" Canvas.Left="39" Canvas.Top="0" Width="52" Height="50" TabIndex="0" FontName="Impact" FontPt="24" Text="Q" Tag="Q" TextAlign="MiddleCenter" ColorNormal="ControlNormal" ColorText="ControlNormalText" ScaleFixedWidth="True" ClickSound="207" UseMnemonic="False" GMouseDown="TaggedButtonPressUpperLower" />
     <g:DisplayButton x:Name="displayButton2" Canvas.Left="95" Canvas.Top="0" Width="52" Height="50" TabIndex="0" FontName="Impact" FontPt="24" Text="W" Tag="W" TextAlign="MiddleCenter" ColorNormal="ControlNormal" ColorText="ControlNormalText" ScaleFixedWidth="True" ClickSound="207" UseMnemonic="False" GMouseDown="TaggedButtonPressUpperLower" />
     <g:DisplayButton x:Name="displayButton4" Canvas.Left="151" Canvas.Top="0" Width="52" Height="50" TabIndex="0" FontName="Impact" FontPt="24" Text="E" Tag="E" TextAlign="MiddleCenter" ColorNormal="ControlNormal" ColorText="ControlNormalText" ScaleFixedWidth="True" ClickSound="207" UseMnemonic="False" GMouseDown="TaggedButtonPressUpperLower" />

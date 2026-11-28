@@ -74,8 +74,20 @@ public partial class App : Application
     {
         try
         {
+            SeedSmokeTestData();
             foreach (var tag in window.PanelTags.Where(t => t != "error").Append("overview"))
             {
+                // Set up the editors the way the screens that open them do
+                if (tag == "agendaday")
+                {
+                    window.AgendaDayPanel.ReturnPanel = "agenda";
+                    window.AgendaDayPanel.SetupDay(DateTime.Today);
+                }
+                else if (tag == "agendaitem")
+                {
+                    window.AgendaItemPanel.ReturnPanel = "agenda";
+                    window.AgendaItemPanel.SetupDate(DateTime.Today);
+                }
                 window.ShowTaggedPanel(tag);
                 if (!string.Equals(window.CurrentPanelTag, tag, StringComparison.OrdinalIgnoreCase))
                     throw new InvalidOperationException($"Panel '{tag}' did not show.");
@@ -96,6 +108,29 @@ public partial class App : Application
             File.WriteAllText("smoke-test.log", ex.ToString());
             Shutdown(1);
         }
+    }
+
+    /// <summary>Some example data, so the smoke test screenshots show filled screens.</summary>
+    private static void SeedSmokeTestData()
+    {
+        var today = DateTime.Today;
+        void Agenda(string text, DateTime start, double hours, ColorIndex color, Core.Models.Recurrence recur = Core.Models.Recurrence.None) =>
+            GluonApp.AgendaRepo.Save(new Core.Models.AgendaItem
+            {
+                Description = text, Start = start, Duration = TimeSpan.FromHours(hours),
+                ColorIndex = (int)color, Recurrence = recur, AlarmMinutesBefore = 5,
+            });
+        Agenda("Pascal Tandarts", today.AddHours(9.5), 1, ColorIndex.ControlColorPascal);
+        Agenda("Boodschappen", today.AddHours(14), 1, ColorIndex.WindowText);
+        Agenda("Marlies Yoga", today.AddDays(1).AddHours(19), 1.5, ColorIndex.ControlColorMarlies, Core.Models.Recurrence.Weekly);
+        Agenda("Verjaardag Oma", today.AddDays(2).AddYears(-80), 24, ColorIndex.ControlColorAffirmative, Core.Models.Recurrence.Annually);
+        Agenda("Vuilnis buiten zetten", today.AddDays(3).AddHours(20), 0.5, ColorIndex.WindowText, Core.Models.Recurrence.Weekly);
+
+        foreach (var text in new[] { "Lamp in de gang vervangen", "Verf kopen\nwit, 2 liter", "Garage bellen over APK" })
+            GluonApp.NotesRepo.Save(new Core.Models.Note { Text = text });
+
+        foreach (var (name, count) in new[] { ("Melk", 2), ("Brood", 1), ("Kaas", 1), ("Appels", 6), ("Koffie", 1) })
+            GluonApp.GroceriesRepo.Set(name, 0, count, countUse: true);
     }
 
     protected override void OnExit(ExitEventArgs e)

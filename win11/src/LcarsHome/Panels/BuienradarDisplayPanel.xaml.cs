@@ -29,8 +29,11 @@ public partial class BuienradarDisplayPanel
     private const int ADJUST_TIME_MINUTES = -6;
 
     // Home location in pixel coordinates on the radar image (Settings.cfg: buienradar.x, buienradar.y)
-    private static int LOCATION_X => int.TryParse(GluonApp.Setting("buienradar.x", ""), out var v) ? v : 250;
-    private static int LOCATION_Y => int.TryParse(GluonApp.Setting("buienradar.y", ""), out var v) ? v : 256;
+    // The defaults are the pixel under the crosshair of the original screen.
+    private const int DEFAULT_X = 235;
+    private const int DEFAULT_Y = 338;
+    private static int LOCATION_X => int.TryParse(GluonApp.Setting("buienradar.x", ""), out var v) ? v : DEFAULT_X;
+    private static int LOCATION_Y => int.TryParse(GluonApp.Setting("buienradar.y", ""), out var v) ? v : DEFAULT_Y;
     private const int LOCATION_RADIUS = 2;
 
     // Minutes between frames (Settings.cfg: buienradar.frameminutes). The original loop used 10.
@@ -54,12 +57,49 @@ public partial class BuienradarDisplayPanel
         InitializeGluon();
         nextupdatedelay = 1;
         radar.TabIndex = 20;
+        PlaceCrosshair();
     }
 
     // Setup colors
     public override void SetupColors(ColorPalette c)
     {
         base.SetupColors(c);
+    }
+
+    // Moves the crosshair and its labels to the configured home location (not in the original,
+    // where the location was fixed). Settings.cfg: buienradar.x/y, buienradar.name/lat/lon.
+    private void PlaceCrosshair()
+    {
+        int dx = LOCATION_X - DEFAULT_X;
+        int dy = LOCATION_Y - DEFAULT_Y;
+        if (dx != 0 || dy != 0)
+        {
+            // Horizontal line (left and right part) and its arrow
+            panel1.Top += dy;
+            panel1.Width = Math.Max(0, panel1.Width + dx);
+            displayFrame1.Top += dy;
+            displayFrame1.Left += dx;
+            displayFrame1.Width = Math.Max(0, displayFrame1.Width - dx);
+            displayArrow1.Top += dy;
+
+            // Vertical line (top and bottom part) and its arrows
+            panel3.Left += dx;
+            panel3.Height = Math.Max(0, panel3.Height + dy);
+            panel2.Left += dx;
+            panel2.Top += dy;
+            panel2.Height = Math.Max(0, panel2.Height - dy);
+            displayArrow2.Left += dx;
+            displayArrow4.Left += dx;
+
+            // Place name and coordinates
+            displayLabel3.Top += dy;
+            displayLabel4.Top += dy;
+            displayLabel5.Top += dy;
+        }
+
+        displayLabel3.Text = GluonApp.Setting("buienradar.name", displayLabel3.Text);
+        displayLabel4.Text = GluonApp.Setting("buienradar.lat", displayLabel4.Text);
+        displayLabel5.Text = GluonApp.Setting("buienradar.lon", displayLabel5.Text);
     }
 
     // This performs a new request

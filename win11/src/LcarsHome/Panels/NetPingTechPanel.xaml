@@ -4,7 +4,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:g="clr-namespace:LcarsHome.Gluon"
     xmlns:p="clr-namespace:LcarsHome.Panels"
-    Width="1280" Height="1024" FontName="Impact" FontPt="24">
+    Width="950" Height="440" FontName="Impact" FontPt="24">
     <g:DisplayLabel x:Name="displayLabel1" Canvas.Left="0" Canvas.Top="20" Width="610" Height="60" TabIndex="20" FontName="Impact" FontPt="36" Text="NETWORK CONNECTION ROUTES" ColorText="ControlColor2" ColorBackground="WindowBackground" ClickSound="" AutoSize="True" />
     <g:DisplayLabel x:Name="addresslabel0" Canvas.Left="356" Canvas.Top="89" Width="155" Height="29" TabIndex="20" Visible="False" FontName="Impact" FontPt="18" Text="194.109.7.53" ColorText="ControlColor4" ColorBackground="WindowBackground" ClickSound="" AutoEllipsis="True" />
     <g:DisplayLabel x:Name="pinglabel0" Canvas.Left="517" Canvas.Top="89" Width="110" Height="29" TabIndex="20" Visible="False" FontName="Impact" FontPt="18" Text="25 ms" ColorText="ControlColor3" ColorBackground="WindowBackground" ClickSound="" AutoEllipsis="True" />

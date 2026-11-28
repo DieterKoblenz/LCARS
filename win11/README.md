@@ -31,10 +31,11 @@ The original ran at 1280×1024; the whole screen is scaled to fit the monitor, w
 New compared with the original: agenda alarms now go off. The overview comes up, the agenda button flashes
 with the appointment and the alarm sound plays until the screen is touched.
 
-Buienradar's old `loop.gif` address no longer exists, so the current Buienradar animation is used. Rain at your
-location is checked at a pixel of the radar image; set it in Settings.cfg with `buienradar.x = 250;` and
-`buienradar.y = 256;` (the image is 500×512). `buienradar.url`, `buienradar.rainurl` and
-`buienradar.frameminutes` can be set there as well.
+Buienradar's old `loop.gif` address no longer exists, so the current Buienradar animation is used. Rain at home
+is checked at the pixel under the crosshair (as in the original). To move the crosshair to your own location, set
+the pixel on the 500×512 radar image in Settings.cfg, for example `buienradar.x = 235;` and `buienradar.y = 338;`.
+`buienradar.name`, `buienradar.lat` and `buienradar.lon` change the place name and coordinates shown beside it,
+and `buienradar.url`, `buienradar.rainurl` and `buienradar.frameminutes` can be set too.
 
 Not ported, so their buttons are shown disabled as in the original when something was unavailable:
 NS train times, the media player and library, internet, downloads, map, Bluetooth transfer, the web remote
