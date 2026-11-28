@@ -23,6 +23,12 @@ public sealed class AgendaItem
     /// <summary>Index into the LCARS colour palette.</summary>
     public int ColorIndex { get; set; }
 
+    /// <summary>
+    /// Annual items show how many years it has been. Off for series from Home Assistant whose
+    /// first occurrence LCARS doesn't know.
+    /// </summary>
+    public bool CountYears { get; set; } = true;
+
     public AgendaItem Clone() => (AgendaItem)MemberwiseClone();
 }
 
@@ -36,7 +42,7 @@ public sealed record AgendaOccurrence(AgendaItem Item, DateTime Start, int Recur
     /// as the original Gluon software did.
     /// </summary>
     public string DisplayText =>
-        Item.Recurrence == Recurrence.Annually && Recursions > 0
+        Item.Recurrence == Recurrence.Annually && Item.CountYears && Recursions > 0
             ? $"{Item.Description} - {Recursions}"
             : Item.Description;
 

@@ -24,6 +24,9 @@ public static class GluonApp
     public static NotesManager Notes { get; private set; } = null!;
     public static GroceriesManager Groceries { get; private set; } = null!;
 
+    /// <summary>The Home Assistant coupling, or null when Settings.cfg doesn't configure one.</summary>
+    public static HomeAssistantLink? HomeAssistant { get; private set; }
+
     /// <summary>Settings.cfg values other than colours (e.g. "buienradar.url").</summary>
     public static IReadOnlyDictionary<string, string> Settings { get; private set; } = new Dictionary<string, string>();
 
@@ -46,7 +49,7 @@ public static class GluonApp
     /// <summary>Folder for the database and Settings.cfg: %LocalAppData%\LcarsHome.</summary>
     public static string SettingsPath => Path.GetDirectoryName(LcarsDatabase.DefaultPath)!;
 
-    public static void Initialize(string dbPath)
+    public static void Initialize(string dbPath, bool coupleHomeAssistant = true)
     {
         Database = new LcarsDatabase(dbPath);
         AgendaRepo = new AgendaRepository(Database);
@@ -65,6 +68,8 @@ public static class GluonApp
         Colors = ColorPalette.Load(cfgFiles);
         Settings = SettingsFile.LoadValues(cfgFiles);
         Sounds = new Sounds();
+        if (coupleHomeAssistant)
+            HomeAssistant = HomeAssistantLink.FromSettings(Settings, Database);
 
         warningFlasher = new GTimer(400);
         warningFlasher.Tick += (_, _) => { WarningFlashState = !WarningFlashState; FlashWarning?.Invoke(); };
@@ -77,6 +82,9 @@ public static class GluonApp
 
     public static string Setting(string key, string fallback) =>
         Settings.TryGetValue(key, out var v) && !string.IsNullOrWhiteSpace(v) ? v : fallback;
+
+    /// <summary>Tells the Home Assistant coupling something changed here.</summary>
+    public static void DataChanged() => HomeAssistant?.RequestSync();
 
     public static void UserActivity() => MainWindow?.UserActivity();
 

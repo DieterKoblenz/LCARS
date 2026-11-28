@@ -32,7 +32,8 @@ public partial class App : Application
 
         try
         {
-            GluonApp.Initialize(dbPath);
+            // The smoke test works on example data and never touches Home Assistant.
+            GluonApp.Initialize(dbPath, coupleHomeAssistant: !smokeTest);
         }
         catch (Exception ex)
         {

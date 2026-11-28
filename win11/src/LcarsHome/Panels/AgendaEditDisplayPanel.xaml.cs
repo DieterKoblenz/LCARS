@@ -6,7 +6,7 @@ using MouseEventArgs = LcarsHome.Gluon.GMouseEventArgs;
 namespace LcarsHome.Panels;
 
 // Ported from Agenda/AgendaEditDisplayPanel.cs
-public partial class AgendaEditDisplayPanel
+public partial class AgendaEditDisplayPanel : IHomeAssistantRefresh
 {
     private const int NUM_ITEMS = 18;
 
@@ -235,6 +235,13 @@ public partial class AgendaEditDisplayPanel
         GluonApp.Sounds.Play("208");
         GluonApp.Agenda.RemoveItem(item);
         GluonApp.MainWindow.OverviewPanel.UpdateAgenda();
+        RefreshDay();
+    }
+
+    // Home Assistant changed appointments (not while one is selected here)
+    public void RefreshFromHomeAssistant()
+    {
+        if(selectedindex >= 0) return;
         RefreshDay();
     }
 }

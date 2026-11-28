@@ -6,7 +6,7 @@ using MouseEventArgs = LcarsHome.Gluon.GMouseEventArgs;
 namespace LcarsHome.Panels;
 
 // Ported from Agenda/AgendaDisplayPanel.cs
-public partial class AgendaDisplayPanel
+public partial class AgendaDisplayPanel : IHomeAssistantRefresh
 {
     // Day displays
     private AgendaDayDisplay[] daydisplays;
@@ -180,5 +180,11 @@ public partial class AgendaDisplayPanel
         }
 
         showtimer.Stop();
+    }
+
+    // Home Assistant changed appointments
+    public void RefreshFromHomeAssistant()
+    {
+        RefreshWeek();
     }
 }
