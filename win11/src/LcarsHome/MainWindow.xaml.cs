@@ -46,6 +46,8 @@ public partial class MainWindow : Window
     public LibraryBrowserDisplayPanel LibraryBrowser { get; }
     public LibrarySearchDisplayPanel LibrarySearch { get; }
     public PlaylistsDisplayPanel PlaylistsPanel { get; }
+    public InternetDisplayPanel InternetPanel { get; }
+    public ObexTransferDisplayPanel ObexTransferPanel { get; }
 
     public MainWindow()
     {
@@ -68,6 +70,8 @@ public partial class MainWindow : Window
         LibraryBrowser = Add(new LibraryBrowserDisplayPanel(), "librarybrowser");
         LibrarySearch = Add(new LibrarySearchDisplayPanel(), "searchlibrary");
         PlaylistsPanel = Add(new PlaylistsDisplayPanel(), "playlists");
+        InternetPanel = Add(new InternetDisplayPanel(), "internet");
+        ObexTransferPanel = Add(new ObexTransferDisplayPanel(), "transferobex");
 
         // Exchange some references
         AgendaPanel.DayEditor = AgendaDayPanel;
@@ -166,10 +170,25 @@ public partial class MainWindow : Window
 
     // This shows the panel with the given tag
     /// <summary>True when files can be sent over Bluetooth (the transfer screen).</summary>
-    public bool CanTransfer => false;
+    public bool CanTransfer => GluonApp.Bluetooth.Available;
 
     /// <summary>Sends a file over Bluetooth and returns to the given screen afterwards.</summary>
-    public bool TransferFile(string filepathname, string returnpanel) => false;
+    public bool TransferFile(string filepathname, string returnpanel)
+    {
+        // The original sent files up to 100 MB
+        var fi = new System.IO.FileInfo(filepathname);
+        if (!fi.Exists || fi.Length >= 100000000)
+            return false;
+        ObexTransferPanel.TransferSingleObject(new TransferObject
+        {
+            Filename = fi.Name,
+            MimeType = BluetoothManager.MimeType(fi.Name),
+            Data = System.IO.File.ReadAllBytes(filepathname),
+        });
+        ObexTransferPanel.ReturnPanel = returnpanel;
+        ShowTaggedPanel("transferobex");
+        return true;
+    }
 
     public void ShowTaggedPanel(string tag)
     {

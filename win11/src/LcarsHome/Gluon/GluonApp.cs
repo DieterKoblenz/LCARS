@@ -29,6 +29,7 @@ public static class GluonApp
 
     public static PowerManager Power { get; } = new();
     public static ScreenDisplay Display { get; } = new();
+    public static BluetoothManager Bluetooth { get; } = new();
 
     /// <summary>Settings.cfg values other than colours (e.g. "buienradar.url").</summary>
     public static IReadOnlyDictionary<string, string> Settings { get; private set; } = new Dictionary<string, string>();
@@ -106,6 +107,17 @@ public static class GluonApp
 
     /// <summary>Videos that can play (muted) behind music (Settings.cfg: multiplexroot).</summary>
     public static string MultiplexRoot => Setting("multiplexroot", Environment.GetFolderPath(Environment.SpecialFolder.MyVideos));
+
+    /// <summary>Where the browser saves downloads (Settings.cfg: downloadspath; default: the Downloads folder).</summary>
+    public static string DownloadsPath
+    {
+        get
+        {
+            var p = Setting("downloadspath", Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads"));
+            try { Directory.CreateDirectory(p); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+            return Path.TrimEndingDirectorySeparator(Path.GetFullPath(p));
+        }
+    }
 
     public static string Setting(string key, string fallback) =>
         Settings.TryGetValue(key, out var v) && !string.IsNullOrWhiteSpace(v) ? v : fallback;

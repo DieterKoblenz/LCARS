@@ -8,6 +8,8 @@ namespace LcarsHome;
 
 public partial class App : Application
 {
+    private WebRemote? remote;
+
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
@@ -65,6 +67,8 @@ public partial class App : Application
 
         if (smokeTest)
             RunSmokeTest(window);
+        else
+            remote = WebRemote.Start();
     }
 
     /// <summary>
@@ -97,6 +101,13 @@ public partial class App : Application
                 {
                     window.AgendaDayPanel.ReturnPanel = "agenda";
                     window.AgendaDayPanel.SetupDay(DateTime.Today);
+                }
+                else if (tag == "transferobex")
+                {
+                    window.ObexTransferPanel.TransferSingleObject(new TransferObject
+                    {
+                        Filename = "Boodschappen.txt", MimeType = "text/plain", Data = new byte[1234],
+                    });
                 }
                 else if (tag == "agendaitem")
                 {
@@ -151,6 +162,7 @@ public partial class App : Application
 
     protected override void OnExit(ExitEventArgs e)
     {
+        remote?.Dispose();
         GluonApp.Sounds.Dispose();
         base.OnExit(e);
     }

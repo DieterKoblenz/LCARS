@@ -28,6 +28,11 @@ public partial class LibraryBrowserDisplayPanel
     private bool searchbuttonplaced;
     private int numbuttons;
     private string dirbase = "";      // the directory the first directory button is in
+    private bool downloads;          // browsing the Downloads folder instead of the library (new)
+
+    /// <summary>The folder at the root button: the library, or Downloads.</summary>
+    private string RootPath => downloads ? GluonApp.DownloadsPath : GluonApp.LibraryRoot;
+    private string Formats => downloads ? null : SUPPORTFORMATS;
 
     // Constructor
     public LibraryBrowserDisplayPanel()
@@ -53,15 +58,34 @@ public partial class LibraryBrowserDisplayPanel
         };
 
         // Setup root path
-        currentpath = GluonApp.LibraryRoot;
-        allitems = new DirectoryList(currentpath, SUPPORTFORMATS, false);
+        currentpath = RootPath;
+        allitems = new DirectoryList(currentpath, Formats, false);
         numbuttons = DOUBLE_COL_NUM_BUTTONS;
+    }
+
+    /// <summary>Shows the media library (the overview's Library button).</summary>
+    public void ShowLibrary()
+    {
+        if (downloads || searchresults)
+        {
+            downloads = false;
+            titlelabel.Text = "LIBRARY";
+            ResetDirectory();
+        }
+    }
+
+    /// <summary>Shows the Downloads folder, with all files (the overview's Downloads button; new).</summary>
+    public void ShowDownloads()
+    {
+        downloads = true;
+        titlelabel.Text = "DOWNLOADS";
+        ResetDirectory();
     }
 
     // This resets the directory to the library root
     public void ResetDirectory()
     {
-        currentpath = GluonApp.LibraryRoot;
+        currentpath = RootPath;
         searchresults = false;
         RefreshDirButtons();
         if (Visible)
@@ -71,7 +95,9 @@ public partial class LibraryBrowserDisplayPanel
     // This shows search results in the browser
     public void ShowSearchResults(string searchword, List<string> searchdirectories)
     {
-        currentpath = GluonApp.LibraryRoot;
+        downloads = false;
+        titlelabel.Text = "LIBRARY";
+        currentpath = RootPath;
         searchstring = searchword;
         searchresults = true;
         numbuttons = SINGLE_COL_NUM_BUTTONS;
@@ -87,7 +113,7 @@ public partial class LibraryBrowserDisplayPanel
             else
                 allitems += dirlist;
         }
-        allitems ??= new DirectoryList(GluonApp.LibraryRoot, SUPPORTFORMATS, false, "\u0001");
+        allitems ??= new DirectoryList(RootPath, SUPPORTFORMATS, false, "\u0001");
 
         RefreshDirButtons();
         if (Visible)
@@ -96,8 +122,8 @@ public partial class LibraryBrowserDisplayPanel
 
     private bool InRootPath =>
         string.Equals(Path.GetFullPath(currentpath).TrimEnd(Path.DirectorySeparatorChar),
-                      Path.GetFullPath(GluonApp.LibraryRoot).TrimEnd(Path.DirectorySeparatorChar),
-                      StringComparison.OrdinalIgnoreCase) && !searchresults;
+                      Path.GetFullPath(RootPath).TrimEnd(Path.DirectorySeparatorChar),
+                      StringComparison.OrdinalIgnoreCase) && !searchresults && !downloads;
 
     // This updates the file buttons
     private void UpdateFileItems()
@@ -177,7 +203,7 @@ public partial class LibraryBrowserDisplayPanel
                 if (searchresults)
                 {
                     // Figure out path parts
-                    string pathfromroot = de.path.Length >= GluonApp.LibraryRoot.Length ? de.path.Substring(GluonApp.LibraryRoot.Length) : de.path;
+                    string pathfromroot = de.path.Length >= RootPath.Length ? de.path.Substring(RootPath.Length) : de.path;
                     pathfromroot = pathfromroot.Trim(Path.DirectorySeparatorChar);
 
                     string[] pathparts;
@@ -247,7 +273,7 @@ public partial class LibraryBrowserDisplayPanel
         if (!searchresults)
         {
             numbuttons = DOUBLE_COL_NUM_BUTTONS;
-            allitems = new DirectoryList(currentpath, SUPPORTFORMATS, false);
+            allitems = new DirectoryList(currentpath, Formats, false);
         }
 
         ClampOffset();
@@ -299,7 +325,7 @@ public partial class LibraryBrowserDisplayPanel
         else
         {
             // Figure out path parts
-            string proot = Path.GetFullPath(GluonApp.LibraryRoot).TrimEnd(Path.DirectorySeparatorChar);
+            string proot = Path.GetFullPath(RootPath).TrimEnd(Path.DirectorySeparatorChar);
             string pcur = Path.GetFullPath(currentpath).TrimEnd(Path.DirectorySeparatorChar);
 
             if (!pcur.StartsWith(proot, StringComparison.OrdinalIgnoreCase))
@@ -488,7 +514,7 @@ public partial class LibraryBrowserDisplayPanel
     {
         listoffset = 0;
         searchresults = false;
-        currentpath = GluonApp.LibraryRoot;
+        currentpath = RootPath;
         RefreshDirButtons();
         RefreshFilesList(true);
     }

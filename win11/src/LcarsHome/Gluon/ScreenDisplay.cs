@@ -65,7 +65,18 @@ public sealed class ScreenDisplay
         w.Width = Math.Max(320, target.Width);
         w.Height = Math.Max(240, target.Height);
         if (monitors.Count <= 1)
-            w.MouseDown += (_, _) => GluonApp.MainWindow?.MediaPlayerPanel.ScreenOff();
+        {
+            // On the only screen, a touch goes back to LCARS
+            w.PreviewMouseDown += (_, e) =>
+            {
+                e.Handled = true;
+                if (player != null)
+                    GluonApp.MainWindow?.MediaPlayerPanel.ScreenOff();
+                else
+                    ShowNothing();
+            };
+        }
+        w.KeyDown += (_, e) => { if (e.Key == System.Windows.Input.Key.Escape) ShowNothing(); };
         w.Content = new Grid();
         w.Show();
         window = w;
@@ -148,5 +159,40 @@ public sealed class ScreenDisplay
         ShowNothing();
         var w = Open();
         ((Grid)w.Content).Children.Add(content);
+    }
+
+    /// <summary>Shows a web page full screen (the internet panel's On Screen and Show Video).</summary>
+    public async void ShowWeb(string url, Microsoft.Web.WebView2.Core.CoreWebView2Environment? environment)
+    {
+        ShowNothing();
+        var w = Open();
+        // On a second screen the normal (faster) WebView2 is fine; on the only screen the composition
+        // variant lets a touch reach the window to go back.
+        Microsoft.Web.WebView2.Wpf.IWebView2 view;
+        FrameworkElement element;
+        if (HasSecondScreen)
+        {
+            var v = new Microsoft.Web.WebView2.Wpf.WebView2();
+            view = v;
+            element = v;
+        }
+        else
+        {
+            var v = new Microsoft.Web.WebView2.Wpf.WebView2CompositionControl();
+            view = v;
+            element = v;
+        }
+        ((Grid)w.Content).Children.Add(element);
+        try
+        {
+            await view.EnsureCoreWebView2Async(environment);
+            view.CoreWebView2.Settings.AreDefaultContextMenusEnabled = false;
+            view.CoreWebView2.Navigate(url);
+        }
+        catch (Exception ex)
+        {
+            GluonApp.WriteLogLine("Screen: the page could not be shown: " + ex.Message);
+            ShowNothing();
+        }
     }
 }
