@@ -1,9 +1,8 @@
 using System.IO;
 using System.Windows;
 using System.Windows.Threading;
-using System.Windows.Controls.Primitives;
 using LcarsHome.Core.Data;
-using LcarsHome.Services;
+using LcarsHome.Gluon;
 
 namespace LcarsHome;
 
@@ -13,23 +12,27 @@ public partial class App : Application
     {
         base.OnStartup(e);
 
-        // --db <path> lets you keep the database somewhere else (e.g. a synced folder).
+        // --db <path> keeps the database somewhere else (e.g. a synced folder).
+        // The original ran full screen; --windowed starts in a window (F11 toggles).
         var dbPath = LcarsDatabase.DefaultPath;
-        var kiosk = false;
+        var fullscreen = true;
         var smokeTest = false;
         for (int i = 0; i < e.Args.Length; i++)
         {
-            if (string.Equals(e.Args[i], "--kiosk", StringComparison.OrdinalIgnoreCase))
-                kiosk = true;
-            else if (string.Equals(e.Args[i], "--smoke-test", StringComparison.OrdinalIgnoreCase))
+            var arg = e.Args[i];
+            if (arg.Equals("--windowed", StringComparison.OrdinalIgnoreCase))
+                fullscreen = false;
+            else if (arg.Equals("--kiosk", StringComparison.OrdinalIgnoreCase))
+                fullscreen = true;
+            else if (arg.Equals("--smoke-test", StringComparison.OrdinalIgnoreCase))
                 smokeTest = true;
-            else if (string.Equals(e.Args[i], "--db", StringComparison.OrdinalIgnoreCase) && i + 1 < e.Args.Length)
+            else if (arg.Equals("--db", StringComparison.OrdinalIgnoreCase) && i + 1 < e.Args.Length)
                 dbPath = e.Args[++i];
         }
 
         try
         {
-            AppServices.Initialize(dbPath);
+            GluonApp.Initialize(dbPath);
         }
         catch (Exception ex)
         {
@@ -38,20 +41,24 @@ public partial class App : Application
             return;
         }
 
-        // Every button gives the classic short LCARS beep, like the original.
-        EventManager.RegisterClassHandler(typeof(ButtonBase), ButtonBase.ClickEvent,
-            new RoutedEventHandler((_, _) => AppServices.Sounds.Play(SoundService.Click)));
-
-        if (smokeTest)
-            DispatcherUnhandledException += (_, ex) =>
+        DispatcherUnhandledException += (_, ex) =>
+        {
+            GluonApp.WriteLogLine(ex.Exception.ToString());
+            if (smokeTest)
             {
                 File.WriteAllText("smoke-test.log", ex.Exception.ToString());
                 ex.Handled = true;
                 Shutdown(1);
-            };
+                return;
+            }
+            // Like the original: show the System Failure panel instead of crashing.
+            ex.Handled = true;
+            GluonApp.MainWindow?.ShowError(ex.Exception.GetType().Name + ": " + ex.Exception.Message);
+        };
 
         var window = new MainWindow();
-        if (kiosk)
+        MainWindow = window;
+        if (fullscreen && !smokeTest)
             window.SetFullscreen(true);
         window.Show();
 
@@ -60,18 +67,36 @@ public partial class App : Application
     }
 
     /// <summary>
-    /// Used by CI: opens every page once so XAML or binding errors that only show at runtime fail the build.
+    /// Used by CI: shows every panel and lets the build-up animation run, so errors that only
+    /// happen at runtime fail the build.
     /// </summary>
     private async void RunSmokeTest(MainWindow window)
     {
         try
         {
-            foreach (var tag in new[] { "agenda", "notes", "groceries", "radar", "overview" })
+            SeedSmokeTestData();
+            foreach (var tag in window.PanelTags.Where(t => t != "error").Append("overview"))
             {
-                window.Navigate(tag);
+                // Set up the editors the way the screens that open them do
+                if (tag == "agendaday")
+                {
+                    window.AgendaDayPanel.ReturnPanel = "agenda";
+                    window.AgendaDayPanel.SetupDay(DateTime.Today);
+                }
+                else if (tag == "agendaitem")
+                {
+                    window.AgendaItemPanel.ReturnPanel = "agenda";
+                    window.AgendaItemPanel.SetupDate(DateTime.Today);
+                }
+                window.ShowTaggedPanel(tag);
+                if (!string.Equals(window.CurrentPanelTag, tag, StringComparison.OrdinalIgnoreCase))
+                    throw new InvalidOperationException($"Panel '{tag}' did not show.");
                 await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
-                await Task.Delay(500);
+                await Task.Delay(1500);
+                window.SaveScreenshot(Path.Combine("screenshots", tag + ".png"));
             }
+            window.OverviewPanel.ShowTechPanel(1);
+            await Task.Delay(500);
             window.SetFullscreen(true);
             await Task.Delay(300);
             window.SetFullscreen(false);
@@ -85,9 +110,32 @@ public partial class App : Application
         }
     }
 
+    /// <summary>Some example data, so the smoke test screenshots show filled screens.</summary>
+    private static void SeedSmokeTestData()
+    {
+        var today = DateTime.Today;
+        void Agenda(string text, DateTime start, double hours, ColorIndex color, Core.Models.Recurrence recur = Core.Models.Recurrence.None) =>
+            GluonApp.AgendaRepo.Save(new Core.Models.AgendaItem
+            {
+                Description = text, Start = start, Duration = TimeSpan.FromHours(hours),
+                ColorIndex = (int)color, Recurrence = recur, AlarmMinutesBefore = 5,
+            });
+        Agenda("Pascal Tandarts", today.AddHours(9.5), 1, ColorIndex.ControlColorPascal);
+        Agenda("Boodschappen", today.AddHours(14), 1, ColorIndex.WindowText);
+        Agenda("Marlies Yoga", today.AddDays(1).AddHours(19), 1.5, ColorIndex.ControlColorMarlies, Core.Models.Recurrence.Weekly);
+        Agenda("Verjaardag Oma", today.AddDays(2).AddYears(-80), 24, ColorIndex.ControlColorAffirmative, Core.Models.Recurrence.Annually);
+        Agenda("Vuilnis buiten zetten", today.AddDays(3).AddHours(20), 0.5, ColorIndex.WindowText, Core.Models.Recurrence.Weekly);
+
+        foreach (var text in new[] { "Lamp in de gang vervangen", "Verf kopen\nwit, 2 liter", "Garage bellen over APK" })
+            GluonApp.NotesRepo.Save(new Core.Models.Note { Text = text });
+
+        foreach (var (name, count) in new[] { ("Melk", 2), ("Brood", 1), ("Kaas", 1), ("Appels", 6), ("Koffie", 1) })
+            GluonApp.GroceriesRepo.Set(name, 0, count, countUse: true);
+    }
+
     protected override void OnExit(ExitEventArgs e)
     {
-        AppServices.Sounds?.Dispose();
+        GluonApp.Sounds.Dispose();
         base.OnExit(e);
     }
 }

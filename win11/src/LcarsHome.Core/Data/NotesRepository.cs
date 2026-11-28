@@ -8,7 +8,7 @@ public sealed class NotesRepository(LcarsDatabase db)
     {
         using var c = db.Open();
         using var cmd = c.CreateCommand();
-        cmd.CommandText = "SELECT id, text, updated_ticks FROM notes ORDER BY updated_ticks DESC, id DESC;";
+        cmd.CommandText = "SELECT id, text, updated_ticks FROM notes ORDER BY id;";
         using var r = cmd.ExecuteReader();
         var list = new List<Note>();
         while (r.Read())
@@ -34,6 +34,35 @@ public sealed class NotesRepository(LcarsDatabase db)
             note.Id = Convert.ToInt64(cmd.ExecuteScalar());
         else
             cmd.ExecuteNonQuery();
+    }
+
+    /// <summary>Swaps the text of two notes, which is how the original moved notes up and down.</summary>
+    public void Swap(Note first, Note second)
+    {
+        using var c = db.Open();
+        using var tx = c.BeginTransaction();
+        using var cmd = c.CreateCommand();
+        cmd.Transaction = tx;
+        cmd.CommandText = """
+            UPDATE notes SET text = $t2 WHERE id = $id1;
+            UPDATE notes SET text = $t1 WHERE id = $id2;
+            """;
+        cmd.Parameters.AddWithValue("$t1", first.Text);
+        cmd.Parameters.AddWithValue("$t2", second.Text);
+        cmd.Parameters.AddWithValue("$id1", first.Id);
+        cmd.Parameters.AddWithValue("$id2", second.Id);
+        cmd.ExecuteNonQuery();
+        tx.Commit();
+        (first.Text, second.Text) = (second.Text, first.Text);
+    }
+
+    /// <summary>Removes notes without text. Returns true when any were removed.</summary>
+    public bool DeleteEmptyNotes()
+    {
+        using var c = db.Open();
+        using var cmd = c.CreateCommand();
+        cmd.CommandText = "DELETE FROM notes WHERE trim(text) = '';";
+        return cmd.ExecuteNonQuery() > 0;
     }
 
     public void Delete(long id)

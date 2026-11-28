@@ -1,77 +1,277 @@
-using System.Globalization;
-using System.Runtime.InteropServices;
 using System.Windows;
-using System.Windows.Controls;
 using System.Windows.Input;
-using System.Windows.Interop;
-using System.Windows.Threading;
-using LcarsHome.Core.Models;
-using LcarsHome.Services;
-using LcarsHome.Views;
+using LcarsHome.Core.Agenda;
+using LcarsHome.Gluon;
+using LcarsHome.Panels;
 
 namespace LcarsHome;
 
+/// <summary>
+/// Ported from the original MainForm: holds every panel at 0,0 (1280×1024), switches between
+/// them by tag, runs the screensaver (back to the overview in the dark scheme after 100 seconds)
+/// and checks agenda alarms.
+/// </summary>
 public partial class MainWindow : Window
 {
-    private readonly Dictionary<string, Func<UserControl>> factories = new()
-    {
-        ["overview"] = () => new OverviewView(),
-        ["agenda"] = () => new AgendaView(),
-        ["notes"] = () => new NotesView(),
-        ["groceries"] = () => new GroceriesView(),
-        ["radar"] = () => new RadarView(),
-    };
-    private readonly Dictionary<string, UserControl> pages = new();
-    private readonly DispatcherTimer clock = new() { Interval = TimeSpan.FromMilliseconds(250) };
-    private readonly AlarmMonitor alarms = new();
-    private readonly Queue<AgendaOccurrence> pendingAlarms = new();
+    private const int ORIG_RES_WIDTH = 1280;
+    private const int ORIG_RES_HEIGHT = 1024;
+
+    private readonly List<DisplayPanel> panels = new();
+    private readonly GTimer screensaver = new(100000);
+    private readonly GTimer activitychecker = new(1000);
+    private readonly GTimer alarmchecker = new(10000);
+
+    private bool savingmode;
+    private int disablecounter;
+    private Point lastmousepos;
+    private DateTime lastalarmcheck = DateTime.Now;
+    private bool alarmactive;
     private bool fullscreen;
+
+    public string NextPanelTag { get; private set; } = "";
+    public string CurrentPanelTag { get; private set; } = "";
+
+    public OverviewDisplayPanel OverviewPanel { get; }
+    public AccessDisplayPanel AccessPanel { get; }
+    public ErrorDisplayPanel ErrorPanel { get; }
+    public AgendaDisplayPanel AgendaPanel { get; }
+    public AgendaEditDisplayPanel AgendaDayPanel { get; }
+    public AgendaItemDisplayPanel AgendaItemPanel { get; }
+    public NotesDisplayPanel NotesPanel { get; }
+    public GroceriesDisplayPanel GroceriesPanel { get; }
+    public AddGroceriesDisplayPanel AddGroceriesPanel { get; }
+    public BuienradarDisplayPanel BuienradarPanel { get; }
 
     public MainWindow()
     {
         InitializeComponent();
+        GluonApp.MainWindow = this;
 
-        clock.Tick += (_, _) => UpdateClock();
-        clock.Start();
-        UpdateClock();
+        // Same tags as the original MainForm
+        OverviewPanel = Add(new OverviewDisplayPanel(), "overview");
+        AgendaPanel = Add(new AgendaDisplayPanel(), "agenda");
+        AgendaDayPanel = Add(new AgendaEditDisplayPanel(), "agendaday");
+        AgendaItemPanel = Add(new AgendaItemDisplayPanel(), "agendaitem");
+        BuienradarPanel = Add(new BuienradarDisplayPanel(), "buienradar");
+        AccessPanel = Add(new AccessDisplayPanel(), "accessport");
+        GroceriesPanel = Add(new GroceriesDisplayPanel(), "groceries");
+        AddGroceriesPanel = Add(new AddGroceriesDisplayPanel(), "addgroceries");
+        ErrorPanel = Add(new ErrorDisplayPanel(), "error");
+        NotesPanel = Add(new NotesDisplayPanel(), "notes");
 
-        alarms.AlarmDue += OnAlarmDue;
-        alarms.Start();
+        // Exchange some references
+        AgendaPanel.DayEditor = AgendaDayPanel;
+        AgendaPanel.ItemEditor = AgendaItemPanel;
+        AgendaDayPanel.ItemEditor = AgendaItemPanel;
 
-        StatusCode.Text = $"{Environment.MachineName.ToUpperInvariant()}";
-        NavOverview.IsChecked = true;
+        SetupColors(GluonApp.Colors);
 
-        SourceInitialized += (_, _) => UseDarkTitleBar();
-        PreviewKeyDown += OnPreviewKeyDown;
+        screensaver.Tick += screensaver_Tick;
+        screensaver.Start();
+        activitychecker.Tick += activitychecker_Tick;
+        activitychecker.Start();
+        alarmchecker.Tick += alarmchecker_Tick;
+        alarmchecker.Start();
+
+        PreviewKeyDown += MainWindow_KeyDown;
+        PreviewMouseDown += (_, _) => UserActivity();
+        PreviewTouchDown += (_, _) => UserActivity();
+
+        // Start stuff up
+        BuienradarPanel.RefreshList();
+        Loaded += (_, _) => ShowTaggedPanel("overview");
     }
 
-    private void UpdateClock()
+    private T Add<T>(T panel, string tag) where T : DisplayPanel
+    {
+        panel.Tag = tag;
+        panel.Width = ORIG_RES_WIDTH;
+        panel.Height = ORIG_RES_HEIGHT;
+        System.Windows.Controls.Canvas.SetLeft(panel, 0);
+        System.Windows.Controls.Canvas.SetTop(panel, 0);
+        panel.Visible = false;
+        panels.Add(panel);
+        panelhost.Children.Add(panel);
+        return panel;
+    }
+
+    /// <summary>All panel tags, for the smoke test.</summary>
+    public IEnumerable<string> PanelTags => panels.Select(p => p.PanelTag);
+
+    // This shows the panel with the given tag
+    public void ShowTaggedPanel(string tag)
+    {
+        NextPanelTag = tag;
+
+        // First hide any panels
+        foreach (var p in panels)
+        {
+            if (p.Visible && !string.Equals(p.PanelTag, tag, StringComparison.OrdinalIgnoreCase))
+            {
+                p.Hide();
+                p.OnHide();
+            }
+        }
+
+        // Now show the panel we need
+        foreach (var p in panels)
+        {
+            if (!p.Visible && string.Equals(p.PanelTag, tag, StringComparison.OrdinalIgnoreCase))
+            {
+                p.OnShow();
+                p.Show();
+                CurrentPanelTag = p.PanelTag;
+            }
+        }
+    }
+
+    public void SetupColors(ColorPalette c)
+    {
+        Background = c.Brush(ColorIndex.WindowBackground);
+        panelhost.Background = c.Brush(ColorIndex.WindowBackground);
+        foreach (var p in panels)
+            p.SetupColors(c);
+    }
+
+    // This reports user input, so that the screensaver is not kicking in too soon
+    public void UserActivity()
+    {
+        if (disablecounter == 0)
+        {
+            screensaver.Stop();
+            screensaver.Start();
+        }
+
+        if (savingmode)
+        {
+            savingmode = false;
+            GluonApp.Colors.SetupNormalScheme();
+            SetupColors(GluonApp.Colors);
+        }
+
+        if (alarmactive)
+            StopAlarm();
+
+        lastmousepos = MouseScreenPosition();
+    }
+
+    public void DisableScreensaver()
+    {
+        disablecounter++;
+        if (disablecounter == 1)
+        {
+            UserActivity();
+            screensaver.Stop();
+        }
+    }
+
+    public void EnableScreensaver()
+    {
+        disablecounter--;
+        if (disablecounter < 0) disablecounter = 0;
+        if (disablecounter == 0)
+            screensaver.Start();
+    }
+
+    /// <summary>Shows the error panel, as the original did when something failed.</summary>
+    public void ShowError(string message)
+    {
+        GluonApp.ErrorMessage = message;
+        ShowTaggedPanel("error");
+    }
+
+    // Screensaver kicks in!
+    private void screensaver_Tick(object? sender, EventArgs e)
+    {
+        if (disablecounter == 0 && !savingmode)
+        {
+            // Return to overview
+            ShowTaggedPanel("overview");
+            OverviewPanel.ShowTechPanel(0);
+
+            // Darken the screen
+            savingmode = true;
+            GluonApp.Colors.SetupDarkScheme();
+            SetupColors(GluonApp.Colors);
+        }
+    }
+
+    // Activity checking (the mouse moved?)
+    private void activitychecker_Tick(object? sender, EventArgs e)
+    {
+        if (MouseScreenPosition() != lastmousepos)
+            UserActivity();
+    }
+
+    private Point MouseScreenPosition()
+    {
+        try
+        {
+            return PointToScreen(Mouse.GetPosition(this));
+        }
+        catch (InvalidOperationException)
+        {
+            return lastmousepos;
+        }
+    }
+
+    // Alarms. The original stored alarms but never sounded them; this does: back to the
+    // overview, the agenda button flashes with the appointment and the alarm sound loops
+    // until the screen is touched.
+    private void alarmchecker_Tick(object? sender, EventArgs e)
     {
         var now = DateTime.Now;
-        ClockText.Text = now.ToString("HH:mm:ss", CultureInfo.CurrentCulture);
-        DateText.Text = now.ToString("dddd d MMMM yyyy", CultureInfo.CurrentCulture).ToUpper(CultureInfo.CurrentCulture);
-    }
-
-    private void Nav_Checked(object sender, RoutedEventArgs e)
-    {
-        if (sender is FrameworkElement { Tag: string tag })
-            Navigate(tag);
-    }
-
-    public void Navigate(string tag)
-    {
-        if (!pages.TryGetValue(tag, out var page))
+        var after = lastalarmcheck < now.AddMinutes(-5) ? now.AddMinutes(-5) : lastalarmcheck;
+        lastalarmcheck = now;
+        try
         {
-            page = factories[tag]();
-            pages[tag] = page;
+            var due = AlarmScheduler.DueAlarms(GluonApp.AgendaRepo.GetAll(), after, now);
+            if (due.Count > 0)
+                StartAlarm(due[^1].DisplayText);
         }
-        PageHost.Content = page;
-        if (page is IPage p)
+        catch (Exception ex)
         {
-            PageTitle.Text = p.Title.ToUpperInvariant();
-            p.Refresh();
+            GluonApp.WriteLogLine("Alarm check failed: " + ex.Message);
         }
     }
+
+    private void StartAlarm(string text)
+    {
+        if (savingmode)
+        {
+            savingmode = false;
+            GluonApp.Colors.SetupNormalScheme();
+            SetupColors(GluonApp.Colors);
+        }
+        ShowTaggedPanel("overview");
+        OverviewPanel.ShowAlarm(text);
+        GluonApp.Sounds.PlayLoop("alarm");
+        alarmactive = true;
+        screensaver.Stop();
+        screensaver.Start();
+    }
+
+    private void StopAlarm()
+    {
+        alarmactive = false;
+        GluonApp.Sounds.Stop("alarm");
+        OverviewPanel.ShowAlarm(null);
+    }
+
+    /// <summary>Saves the 1280×1024 screen as a PNG (used by the smoke test).</summary>
+    public void SaveScreenshot(string path)
+    {
+        panelhost.UpdateLayout();
+        var bmp = new System.Windows.Media.Imaging.RenderTargetBitmap(ORIG_RES_WIDTH, ORIG_RES_HEIGHT, 96, 96, System.Windows.Media.PixelFormats.Pbgra32);
+        bmp.Render(panelhost);
+        var encoder = new System.Windows.Media.Imaging.PngBitmapEncoder();
+        encoder.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(bmp));
+        System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(System.IO.Path.GetFullPath(path))!);
+        using var file = System.IO.File.Create(path);
+        encoder.Save(file);
+    }
+
+    public bool IsFullscreen => fullscreen;
 
     public void SetFullscreen(bool on)
     {
@@ -80,81 +280,40 @@ public partial class MainWindow : Window
         {
             WindowStyle = WindowStyle.None;
             ResizeMode = ResizeMode.NoResize;
-            WindowState = WindowState.Normal; // toggling via Normal makes Maximized cover the taskbar
+            WindowState = WindowState.Normal;
             WindowState = WindowState.Maximized;
+            Topmost = true;
         }
         else
         {
+            Topmost = false;
             WindowStyle = WindowStyle.SingleBorderWindow;
             ResizeMode = ResizeMode.CanResize;
             WindowState = WindowState.Normal;
         }
-        FullscreenButton.Content = on ? "Windowed" : "Full screen";
     }
 
-    private void OnPreviewKeyDown(object sender, KeyEventArgs e)
+    // Special keypresses
+    private void MainWindow_KeyDown(object sender, KeyEventArgs e)
     {
-        if (e.Key == Key.F11)
+        UserActivity();
+        var mods = Keyboard.Modifiers;
+
+        // CTRL+SHIFT+X closes the program (as in the original)
+        if (e.Key == Key.X && mods == (ModifierKeys.Control | ModifierKeys.Shift))
+        {
+            Application.Current.Shutdown();
+            e.Handled = true;
+        }
+        else if (e.Key == Key.F11)
         {
             SetFullscreen(!fullscreen);
             e.Handled = true;
         }
-        else if (e.Key == Key.Escape && fullscreen && AlarmOverlay.Visibility != Visibility.Visible)
+        else if (e.Key == Key.Escape && fullscreen && Keyboard.FocusedElement is not System.Windows.Controls.TextBox)
         {
             SetFullscreen(false);
             e.Handled = true;
-        }
-    }
-
-    private void Fullscreen_Click(object sender, RoutedEventArgs e) => SetFullscreen(!fullscreen);
-
-    private void Sound_Click(object sender, RoutedEventArgs e)
-    {
-        AppServices.Sounds.Enabled = !AppServices.Sounds.Enabled;
-        SoundButton.Content = AppServices.Sounds.Enabled ? "Sound on" : "Sound off";
-    }
-
-    private void Exit_Click(object sender, RoutedEventArgs e) => Close();
-
-    private void OnAlarmDue(AgendaOccurrence occ)
-    {
-        pendingAlarms.Enqueue(occ);
-        if (AlarmOverlay.Visibility != Visibility.Visible)
-            ShowNextAlarm();
-    }
-
-    private void ShowNextAlarm()
-    {
-        if (!pendingAlarms.TryDequeue(out var occ))
-        {
-            AlarmOverlay.Visibility = Visibility.Collapsed;
-            AppServices.Sounds.StopLoop();
-            return;
-        }
-        AlarmText.Text = occ.DisplayText;
-        AlarmTime.Text = occ.Start.ToString("dddd d MMMM, HH:mm", CultureInfo.CurrentCulture);
-        AlarmOverlay.Visibility = Visibility.Visible;
-        AppServices.Sounds.PlayLoop(SoundService.Alarm);
-        if (WindowState == WindowState.Minimized)
-            WindowState = fullscreen ? WindowState.Maximized : WindowState.Normal;
-        Activate();
-    }
-
-    private void AcknowledgeAlarm_Click(object sender, RoutedEventArgs e) => ShowNextAlarm();
-
-    [DllImport("dwmapi.dll")]
-    private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int value, int size);
-
-    private void UseDarkTitleBar()
-    {
-        const int DWMWA_USE_IMMERSIVE_DARK_MODE = 20;
-        int on = 1;
-        try
-        {
-            DwmSetWindowAttribute(new WindowInteropHelper(this).Handle, DWMWA_USE_IMMERSIVE_DARK_MODE, ref on, sizeof(int));
-        }
-        catch (DllNotFoundException)
-        {
         }
     }
 }
