@@ -30,7 +30,7 @@ public static class WideLayout
         ["librarybrowser"] = (100, 1160),
         ["searchlibrary"] = (860, 1000),
         ["playlists"] = (900, 1180),
-        ["internet"] = (1150, 1170),
+        ["internet"] = (1186, 1190),
         ["transferobex"] = (290, 1262),
     };
 
