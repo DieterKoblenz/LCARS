@@ -36,6 +36,8 @@ public static class GluonApp
 
     public static bool AccessEnabled { get; set; }
     public static bool AppRunning { get; set; }
+    /// <summary>The CI smoke test: no browser, network services or Home Assistant.</summary>
+    public static bool SmokeTest { get; set; }
 
     private static string? errorMessage;
     /// <summary>Like the original, only the first error message is kept until it is cleared.</summary>

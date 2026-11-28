@@ -195,8 +195,8 @@ public partial class InternetDisplayPanel
         base.OnShow();
         GluonApp.Power.DisablePowerSave();
 
-        // Create the browser
-        if (browser == null)
+        // Create the browser (not in the CI smoke test: build servers can't show it)
+        if (browser == null && !GluonApp.SmokeTest)
         {
             try
             {

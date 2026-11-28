@@ -32,6 +32,7 @@ public partial class App : Application
                 dbPath = e.Args[++i];
         }
 
+        GluonApp.SmokeTest = smokeTest;
         try
         {
             // The smoke test works on example data and never touches Home Assistant.
