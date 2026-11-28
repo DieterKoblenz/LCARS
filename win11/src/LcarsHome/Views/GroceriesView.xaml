@@ -1,0 +1,60 @@
+<UserControl x:Class="LcarsHome.Views.GroceriesView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="30" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+
+        <DockPanel>
+            <TextBlock DockPanel.Dock="Top" Text="SHOPPING LIST" Style="{StaticResource SectionTitle}" />
+            <WrapPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
+                <Button Content="Clear list" Click="Clear_Click" Background="{StaticResource Red}" />
+                <Button Content="Copy" Click="Copy_Click" Background="{StaticResource Blue}" ToolTip="Copy the list to the clipboard" />
+            </WrapPanel>
+            <TextBlock x:Name="EmptyText" DockPanel.Dock="Top" Text="The list is empty." Foreground="{StaticResource Dim}" Visibility="Collapsed" />
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <ItemsControl x:Name="ItemsList">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Button Content="{Binding Label}" Click="RemoveOne_Click" Tag="{Binding Name}" Background="{StaticResource Lilac}"
+                                    HorizontalAlignment="Stretch" ToolTip="Tap to remove one" />
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+        </DockPanel>
+
+        <DockPanel Grid.Column="2">
+            <TextBlock DockPanel.Dock="Top" Text="ADD" Style="{StaticResource SectionTitle}" />
+            <Grid DockPanel.Dock="Top">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBox x:Name="NewItem" KeyDown="NewItem_KeyDown" />
+                <Button Grid.Column="1" Content="Add" Click="Add_Click" Background="{StaticResource Gold}" Margin="8,0,0,12" />
+            </Grid>
+            <WrapPanel DockPanel.Dock="Top" Margin="0,4,0,4">
+                <RadioButton x:Name="FrequentOption" Style="{StaticResource PillOption}" GroupName="SuggestMode" Content="Frequent" IsChecked="True" Checked="SuggestMode_Checked" />
+                <RadioButton Style="{StaticResource PillOption}" GroupName="SuggestMode" Content="Recent" Checked="SuggestMode_Checked" />
+            </WrapPanel>
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <ItemsControl x:Name="Suggestions">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <WrapPanel />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Button Content="{Binding Name}" Tag="{Binding Name}" Click="Suggestion_Click" Background="{StaticResource Tan}" MinWidth="90" />
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+        </DockPanel>
+    </Grid>
+</UserControl>

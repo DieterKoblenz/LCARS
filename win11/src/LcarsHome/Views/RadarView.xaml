@@ -1,0 +1,18 @@
+<UserControl x:Class="LcarsHome.Views.RadarView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <DockPanel>
+        <Grid DockPanel.Dock="Top">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <TextBlock Text="PRECIPITATION RADAR · NEXT 3 HOURS" Style="{StaticResource SectionTitle}" VerticalAlignment="Center" />
+            <Button Grid.Column="1" Content="Refresh" Click="Refresh_Click" Background="{StaticResource Sky}" />
+        </Grid>
+        <TextBlock x:Name="StatusText" DockPanel.Dock="Bottom" Foreground="{StaticResource Dim}" FontSize="16" Margin="0,8,0,0" />
+        <Border BorderBrush="{StaticResource Sky}" BorderThickness="0,0,0,0">
+            <Image x:Name="RadarImage" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" />
+        </Border>
+    </DockPanel>
+</UserControl>
