@@ -30,7 +30,7 @@ public static class WideLayout
         ["librarybrowser"] = (100, 1160),
         ["searchlibrary"] = (860, 1000),
         ["playlists"] = (900, 1180),
-        ["internet"] = (918, 918),
+        ["internet"] = (1150, 1170),
         ["transferobex"] = (290, 1262),
     };
 
@@ -82,6 +82,13 @@ public static class WideLayout
             }
             double right = map(o.Left + o.Width);
             double width = right - left;
+
+            if (child is LcarsHome.Panels.DisplayKeyboard)
+            {
+                // The on-screen keyboard keeps its keys as they are.
+                Canvas.SetLeft(child, left);
+                continue;
+            }
 
             if (child is DisplayPictureBox)
             {
