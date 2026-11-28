@@ -21,6 +21,9 @@ jobs:
         with:
           dotnet-version: 8.0.x
 
+      - name: Check XAML event handlers
+        run: python tools/check_handlers.py
+
       - name: Test core logic
         run: dotnet test tests/LcarsHome.Core.Tests -c Release
 

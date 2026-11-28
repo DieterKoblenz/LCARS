@@ -52,12 +52,12 @@ public partial class AddGroceriesDisplayPanel
         itemname.Focus();
     }
 
-    private void TextBox_Enter(object sender, EventArgs e)
+    private void TextBox_Enter(object sender, RoutedEventArgs e)
     {
         ((DisplayTextBox)sender).SelectAll();
     }
 
-    private void TextBox_MouseUp(object sender, EventArgs e)
+    private void TextBox_MouseUp(object sender, System.Windows.Input.MouseButtonEventArgs e)
     {
         ((DisplayTextBox)sender).SelectAll();
     }
