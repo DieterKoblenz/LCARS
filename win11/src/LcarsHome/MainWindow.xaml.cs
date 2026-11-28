@@ -120,9 +120,9 @@ public partial class MainWindow : Window
     public int ScreenWidth { get; private set; } = ORIG_RES_WIDTH;
 
     /// <summary>
-    /// The original sized its panels to the window and let the designer anchors stretch them, so
-    /// a wider screen gets wider screens instead of black bars. The height stays 1024 (scaled to
-    /// fit), the width follows the window shape and is never narrower than the original 1280.
+    /// A wider screen gets wider screens instead of black bars (see WideLayout). The height stays
+    /// 1024 (scaled to fit), the width follows the window shape and is never narrower than the
+    /// original 1280.
     /// </summary>
     private void FitToWindow()
     {
@@ -147,7 +147,10 @@ public partial class MainWindow : Window
         ScreenWidth = width;
         panelhost.Width = width;
         foreach (var p in panels)
+        {
             p.Width = width;
+            WideLayout.Apply(p, p.PanelTag, width - ORIG_RES_WIDTH);
+        }
     }
 
     /// <summary>All panel tags, for the smoke test.</summary>
