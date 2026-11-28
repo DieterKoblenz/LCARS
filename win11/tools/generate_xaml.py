@@ -42,6 +42,7 @@ PANELS = [
     ('Groceries/AddGroceriesDisplayPanel', 'AddGroceriesDisplayPanel', ('Impact', 24.0, False), True),
     ('Environment/BuienradarDisplayPanel', 'BuienradarDisplayPanel', ('Impact', 24.0, False), True),
     ('Controls/DisplayKeyboard', 'DisplayKeyboard', None, False),
+    ('Environment/TreintijdenDisplayPanel', 'TreintijdenDisplayPanel', ('Impact', 24.0, False), True),
 ]
 
 GLUON_TYPES = {

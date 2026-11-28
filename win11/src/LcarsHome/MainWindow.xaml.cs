@@ -41,6 +41,7 @@ public partial class MainWindow : Window
     public GroceriesDisplayPanel GroceriesPanel { get; }
     public AddGroceriesDisplayPanel AddGroceriesPanel { get; }
     public BuienradarDisplayPanel BuienradarPanel { get; }
+    public TreintijdenDisplayPanel TreintijdenPanel { get; }
 
     public MainWindow()
     {
@@ -53,6 +54,7 @@ public partial class MainWindow : Window
         AgendaDayPanel = Add(new AgendaEditDisplayPanel(), "agendaday");
         AgendaItemPanel = Add(new AgendaItemDisplayPanel(), "agendaitem");
         BuienradarPanel = Add(new BuienradarDisplayPanel(), "buienradar");
+        TreintijdenPanel = Add(new TreintijdenDisplayPanel(), "treintijden");
         AccessPanel = Add(new AccessDisplayPanel(), "accessport");
         GroceriesPanel = Add(new GroceriesDisplayPanel(), "groceries");
         AddGroceriesPanel = Add(new AddGroceriesDisplayPanel(), "addgroceries");
@@ -78,6 +80,8 @@ public partial class MainWindow : Window
         PreviewTouchDown += (_, _) => UserActivity();
 
         // Start stuff up
+        if (TreintijdenDisplayPanel.Configured)
+            TreintijdenPanel.RefreshList();
         BuienradarPanel.RefreshList();
         SizeChanged += (_, _) => FitToWindow();
         Loaded += (_, _) =>

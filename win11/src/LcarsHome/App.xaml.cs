@@ -76,6 +76,16 @@ public partial class App : Application
         try
         {
             SeedSmokeTestData();
+            var t = DateTime.Today.AddHours(DateTime.Now.Hour).AddMinutes(DateTime.Now.Minute);
+            window.TreintijdenPanel.ShowExample(new List<LcarsHome.Core.Trains.NsDeparture>
+            {
+                new(t.AddMinutes(4), t.AddMinutes(4), "Roermond", "3b", "3b", "Intercity", false, []),
+                new(t.AddMinutes(9), t.AddMinutes(12), "Heerlen", "1", "2", "Sprinter", false, []),
+                new(t.AddMinutes(17), t.AddMinutes(17), "Eindhoven Centraal", "3a", "3a", "Intercity", false,
+                    [new("Rijdt niet verder dan Weert", true)]),
+                new(t.AddMinutes(24), t.AddMinutes(24), "Maastricht", "4", "4", "Sprinter", true, []),
+                new(t.AddMinutes(34), t.AddMinutes(34), "Alkmaar", "3b", "3b", "Intercity", false, []),
+            });
             // The original 5:4 screen, then 16:9 widescreen (1820×1024).
             foreach (var (width, folder) in new[] { (1280, "screenshots"), (1820, Path.Combine("screenshots", "wide")) })
             {
