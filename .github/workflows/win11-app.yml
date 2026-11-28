@@ -1,0 +1,46 @@
+name: Windows 11 app
+
+on:
+  push:
+    branches: [master, main, win11-app]
+    paths: ['win11/**', 'Build/Sounds/**', '.github/workflows/win11-app.yml']
+  pull_request:
+    paths: ['win11/**', 'Build/Sounds/**', '.github/workflows/win11-app.yml']
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: win11
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Test core logic
+        run: dotnet test tests/LcarsHome.Core.Tests -c Release
+
+      - name: Publish self-contained exe
+        run: >
+          dotnet publish src/LcarsHome/LcarsHome.csproj -c Release -r win-x64 --self-contained true
+          -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true
+          -o publish
+
+      - name: Smoke test (open every page)
+        shell: pwsh
+        run: |
+          $db = Join-Path $env:RUNNER_TEMP 'smoke.db'
+          $p = Start-Process -FilePath (Resolve-Path publish/LcarsHome.exe) -ArgumentList '--smoke-test','--db',"`"$db`"" -WorkingDirectory (Resolve-Path publish) -PassThru
+          if (-not $p.WaitForExit(90000)) { $p.Kill(); throw 'Smoke test timed out' }
+          if (Test-Path publish/smoke-test.log) { Get-Content publish/smoke-test.log }
+          if ($p.ExitCode -ne 0) { throw "Smoke test failed with exit code $($p.ExitCode)" }
+          Remove-Item publish/smoke-test.log -ErrorAction SilentlyContinue
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: LcarsHome-win-x64
+          path: win11/publish/
