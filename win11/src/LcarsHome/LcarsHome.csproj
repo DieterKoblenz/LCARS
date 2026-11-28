@@ -10,14 +10,19 @@
     <!-- Lets the project compile on non-Windows build machines (CI does the real Windows build). -->
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
     <ApplicationManifest>app.manifest</ApplicationManifest>
-    <Version>0.1.0</Version>
+    <Version>0.2.0</Version>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="WpfAnimatedGif" Version="2.0.2" />
+    <Using Include="System.Globalization" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\LcarsHome.Core\LcarsHome.Core.csproj" />
   </ItemGroup>
   <ItemGroup>
     <!-- Reuse the original sound effects from the old Build folder instead of copying them. -->
     <Content Include="..\..\..\Build\Sounds\*.wav" Link="Sounds\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <!-- Images the original screens use. -->
+    <Resource Include="..\..\..\Source\Resources\diskstructure.png" Link="Resources\diskstructure.png" />
+    <Resource Include="..\..\..\Source\Resources\radarnoise.png" Link="Resources\radarnoise.png" />
   </ItemGroup>
 </Project>

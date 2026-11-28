@@ -7,7 +7,7 @@ namespace LcarsHome.Core.Data;
 /// </summary>
 public sealed class LcarsDatabase
 {
-    private const int SchemaVersion = 1;
+    private const int SchemaVersion = 2;
 
     public string ConnectionString { get; }
 
@@ -50,37 +50,56 @@ public sealed class LcarsDatabase
         using var tx = c.BeginTransaction();
         using var cmd = c.CreateCommand();
         cmd.Transaction = tx;
-        cmd.CommandText = """
-            CREATE TABLE IF NOT EXISTS agenda (
-                id            INTEGER PRIMARY KEY AUTOINCREMENT,
-                description   TEXT    NOT NULL,
-                start_ticks   INTEGER NOT NULL,
-                duration_ticks INTEGER NOT NULL,
-                recurrence    INTEGER NOT NULL DEFAULT 0,
-                alarm_minutes INTEGER NULL,
-                color         INTEGER NOT NULL DEFAULT 0
-            );
-            CREATE INDEX IF NOT EXISTS ix_agenda_start ON agenda(start_ticks);
+        if (version < 1)
+        {
+            cmd.CommandText = """
+                CREATE TABLE IF NOT EXISTS agenda (
+                    id            INTEGER PRIMARY KEY AUTOINCREMENT,
+                    description   TEXT    NOT NULL,
+                    start_ticks   INTEGER NOT NULL,
+                    duration_ticks INTEGER NOT NULL,
+                    recurrence    INTEGER NOT NULL DEFAULT 0,
+                    alarm_minutes INTEGER NULL,
+                    color         INTEGER NOT NULL DEFAULT 0
+                );
+                CREATE INDEX IF NOT EXISTS ix_agenda_start ON agenda(start_ticks);
 
-            CREATE TABLE IF NOT EXISTS notes (
-                id            INTEGER PRIMARY KEY AUTOINCREMENT,
-                text          TEXT    NOT NULL,
-                updated_ticks INTEGER NOT NULL
-            );
+                CREATE TABLE IF NOT EXISTS notes (
+                    id            INTEGER PRIMARY KEY AUTOINCREMENT,
+                    text          TEXT    NOT NULL,
+                    updated_ticks INTEGER NOT NULL
+                );
 
-            CREATE TABLE IF NOT EXISTS groceries (
-                name  TEXT    NOT NULL COLLATE NOCASE PRIMARY KEY,
-                count INTEGER NOT NULL
-            );
+                CREATE TABLE IF NOT EXISTS groceries (
+                    name  TEXT    NOT NULL COLLATE NOCASE PRIMARY KEY,
+                    count INTEGER NOT NULL
+                );
 
-            CREATE TABLE IF NOT EXISTS groceries_history (
-                name            TEXT    NOT NULL COLLATE NOCASE PRIMARY KEY,
-                times_used      INTEGER NOT NULL,
-                last_used_ticks INTEGER NOT NULL
-            );
-
-            PRAGMA user_version = 1;
-            """;
+                CREATE TABLE IF NOT EXISTS groceries_history (
+                    name            TEXT    NOT NULL COLLATE NOCASE PRIMARY KEY,
+                    times_used      INTEGER NOT NULL,
+                    last_used_ticks INTEGER NOT NULL
+                );
+                """;
+            cmd.ExecuteNonQuery();
+        }
+        if (version < 2)
+        {
+            // Version 2 brings back the original's three shopping lists (the `list` column of Gluon).
+            cmd.CommandText = """
+                CREATE TABLE groceries_v2 (
+                    name  TEXT    NOT NULL COLLATE NOCASE,
+                    list  INTEGER NOT NULL DEFAULT 0,
+                    count INTEGER NOT NULL,
+                    PRIMARY KEY (name, list)
+                );
+                INSERT INTO groceries_v2 (name, list, count) SELECT name, 0, count FROM groceries;
+                DROP TABLE groceries;
+                ALTER TABLE groceries_v2 RENAME TO groceries;
+                """;
+            cmd.ExecuteNonQuery();
+        }
+        cmd.CommandText = $"PRAGMA user_version = {SchemaVersion};";
         cmd.ExecuteNonQuery();
         tx.Commit();
     }

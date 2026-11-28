@@ -3,18 +3,42 @@
 A modern rebuild of the 2012 Gluon/LCARS home computer software (the WinForms app in `../Source`)
 as a native Windows 11 app on WPF and .NET 8.
 
-## What's in v1
+## What it looks like
 
-| Page | What it does |
+The screens are the original ones. `tools/generate_xaml.py` reads the WinForms designer files in `../Source`
+(`*.Designer.cs`) and writes each screen as XAML with the same positions, sizes, fonts (Impact), colours,
+curved corners and texts. The panel code (`Panels/*.xaml.cs`) is ported line by line from the original
+`.cs` files, and `Gluon/` has WPF versions of the original display controls (DisplayButton, DisplayBar,
+DisplayLabel, the corner curves, the flashing, the build-up animation when a screen opens, and so on).
+
+The colours are those of the original Settings.cfg. To change them, put a Settings.cfg in the original format
+(`colors { 0 = -16777216; ... }`) next to `LcarsHome.exe` or in `%LOCALAPPDATA%\LcarsHome`.
+
+The original ran at 1280×1024; the whole screen is scaled to fit the monitor, with black bars on wider screens.
+
+## Screens
+
+| Screen | Notes |
 | --- | --- |
-| **Overview** | Live clock and date, the next 7 days of appointments, counts for groceries/notes, the latest note |
-| **Agenda** | Week view (Monday–Sunday), add/edit/delete appointments, all-day items, weekly/monthly/yearly repeats, alarms (at start, 15 min, 1 hour, 1 day before) and colour tags. Yearly items show the count, e.g. `Birthday - 46` |
-| **Notes** | List of notes with an editor that autosaves |
-| **Groceries** | Shopping list with counts, tap an item to remove one, quick-add from frequently or recently bought items, copy list to clipboard |
-| **Radar** | Animated Buienradar rain forecast, refreshed every 5 minutes |
+| **Overview** | Clock, the agenda for the coming days and the notes, with the access, environment, multimedia and technical menus. The tech panel shows a live traceroute (NET) and disk and memory use (SYS) |
+| **Access** | The PIN pad (code 0000) the original asked for before the agenda, notes and groceries |
+| **Agenda** | Week view, day view and the item editor, with Pascal/Marlies/birthday colours, repeats and alarms |
+| **Notes** | Notes list, editor and on-screen keyboard |
+| **Groceries** | Three lists, the most used items for quick adding, and the Add screen |
+| **Buienradar** | The radar loop recoloured as in the original, with rain incoming and clear times |
+| **System failure** | Shown when something goes wrong, with restart buttons |
 
-When an alarm goes off, a full-screen alert appears with the original alarm sound until you acknowledge it.
-Every button plays the original LCARS beep; the sounds are taken from `../Build/Sounds`.
+New compared with the original: agenda alarms now go off. The overview comes up, the agenda button flashes
+with the appointment and the alarm sound plays until the screen is touched.
+
+Buienradar's old `loop.gif` address no longer exists, so the current Buienradar animation is used. Rain at your
+location is checked at a pixel of the radar image; set it in Settings.cfg with `buienradar.x = 250;` and
+`buienradar.y = 256;` (the image is 500×512). `buienradar.url`, `buienradar.rainurl` and
+`buienradar.frameminutes` can be set there as well.
+
+Not ported, so their buttons are shown disabled as in the original when something was unavailable:
+NS train times, the media player and library, internet, downloads, map, Bluetooth transfer, the web remote
+and the power scripts.
 
 Data lives in one SQLite file at `%LOCALAPPDATA%\LcarsHome\lcars.db`, so no MySQL server is needed anymore.
 
@@ -25,7 +49,8 @@ start `LcarsHome.exe`. It's self-contained, so .NET doesn't need to be installed
 
 Options:
 
-- `--kiosk` starts full screen (for a wall-mounted touchscreen). **F11** toggles full screen, **Esc** leaves it.
+- It starts full screen, like the original. `--windowed` starts in a window. **F11** toggles full screen,
+  **Esc** leaves it and **Ctrl+Shift+X** closes the program (as in the original).
 - `--db <path>` uses a different database file, for example one in a synced folder.
 
 ## Building
@@ -41,11 +66,10 @@ tests run anywhere.
 
 ## Layout
 
-- `src/LcarsHome.Core`: models, SQLite repositories, recurrence expansion and alarm scheduling (no UI)
-- `src/LcarsHome`: the WPF app (LCARS theme in `Theme/Lcars.xaml`, the elbow frame in `Controls/Elbow.cs`, pages in `Views/`)
+- `src/LcarsHome.Core`: SQLite repositories, recurrence, alarms and the radar image processing (no UI)
+- `src/LcarsHome/Gluon`: the original display controls, palette, sounds and data classes, in WPF
+- `src/LcarsHome/Panels`: the screens. `*.xaml` is generated, `*.xaml.cs` is the ported panel code
+- `tools/generate_xaml.py`: regenerates the XAML from `../Source` (`python3 win11/tools/generate_xaml.py`)
 - `tests/LcarsHome.Core.Tests`: xUnit tests for the core
 
-## Not ported (yet)
-
-NS train departures (the NS API now needs a personal key), the media player and library, the built-in browser,
-network ping/traceroute, Bluetooth OBEX transfers, the PIN access screen, the PHP web remote and the power scripts.
+The CI run also saves a screenshot of every screen in the `screenshots` artifact.
