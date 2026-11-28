@@ -44,6 +44,17 @@ jobs:
           Remove-Item publish/smoke-test.log -ErrorAction SilentlyContinue
           Move-Item publish/screenshots screenshots -ErrorAction SilentlyContinue
 
+      - name: Print screenshots (temporary, for review from the cloud session)
+        if: always()
+        shell: pwsh
+        run: |
+          Get-ChildItem screenshots/*.png -ErrorAction SilentlyContinue | ForEach-Object {
+            $b = [Convert]::ToBase64String([IO.File]::ReadAllBytes($_.FullName))
+            Write-Output "SHOT-BEGIN $($_.Name)"
+            for ($i = 0; $i -lt $b.Length; $i += 3000) { Write-Output ("SHOT " + $b.Substring($i, [Math]::Min(3000, $b.Length - $i))) }
+            Write-Output "SHOT-END"
+          }
+
       - uses: actions/upload-artifact@v4
         if: always()
         with:
