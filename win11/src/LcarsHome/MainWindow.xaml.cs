@@ -79,6 +79,7 @@ public partial class MainWindow : Window
 
         // Start stuff up
         BuienradarPanel.RefreshList();
+        SizeChanged += (_, _) => FitToWindow();
         Loaded += (_, _) =>
         {
             ShowTaggedPanel("overview");
@@ -109,6 +110,40 @@ public partial class MainWindow : Window
         panels.Add(panel);
         panelhost.Children.Add(panel);
         return panel;
+    }
+
+    /// <summary>Width of the screen in original pixels; the height is always 1024.</summary>
+    public int ScreenWidth { get; private set; } = ORIG_RES_WIDTH;
+
+    /// <summary>
+    /// The original sized its panels to the window and let the designer anchors stretch them, so
+    /// a wider screen gets wider screens instead of black bars. The height stays 1024 (scaled to
+    /// fit), the width follows the window shape and is never narrower than the original 1280.
+    /// </summary>
+    private void FitToWindow()
+    {
+        if (ActualWidth <= 0 || ActualHeight <= 0 || forcedwidth > 0)
+            return;
+        var host = Content as FrameworkElement;
+        double w = host?.ActualWidth > 0 ? host.ActualWidth : ActualWidth;
+        double h = host?.ActualHeight > 0 ? host.ActualHeight : ActualHeight;
+        SetScreenWidth((int)Math.Round(ORIG_RES_HEIGHT * w / h));
+    }
+
+    private int forcedwidth;
+
+    /// <summary>Lays the screens out for a given width (the smoke test uses this for widescreen screenshots).</summary>
+    public void SetScreenWidth(int width, bool force = false)
+    {
+        if (force)
+            forcedwidth = width;
+        width = Math.Max(ORIG_RES_WIDTH, width);
+        if (width == ScreenWidth)
+            return;
+        ScreenWidth = width;
+        panelhost.Width = width;
+        foreach (var p in panels)
+            p.Width = width;
     }
 
     /// <summary>All panel tags, for the smoke test.</summary>
@@ -274,11 +309,11 @@ public partial class MainWindow : Window
         OverviewPanel.ShowAlarm(null);
     }
 
-    /// <summary>Saves the 1280×1024 screen as a PNG (used by the smoke test).</summary>
+    /// <summary>Saves the screen (1024 high) as a PNG (used by the smoke test).</summary>
     public void SaveScreenshot(string path)
     {
         panelhost.UpdateLayout();
-        var bmp = new System.Windows.Media.Imaging.RenderTargetBitmap(ORIG_RES_WIDTH, ORIG_RES_HEIGHT, 96, 96, System.Windows.Media.PixelFormats.Pbgra32);
+        var bmp = new System.Windows.Media.Imaging.RenderTargetBitmap(ScreenWidth, ORIG_RES_HEIGHT, 96, 96, System.Windows.Media.PixelFormats.Pbgra32);
         bmp.Render(panelhost);
         var encoder = new System.Windows.Media.Imaging.PngBitmapEncoder();
         encoder.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(bmp));

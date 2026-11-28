@@ -76,6 +76,10 @@ public partial class App : Application
         try
         {
             SeedSmokeTestData();
+            // The original 5:4 screen, then 16:9 widescreen (1820×1024).
+            foreach (var (width, folder) in new[] { (1280, "screenshots"), (1820, Path.Combine("screenshots", "wide")) })
+            {
+            window.SetScreenWidth(width, force: true);
             foreach (var tag in window.PanelTags.Where(t => t != "error").Append("overview"))
             {
                 // Set up the editors the way the screens that open them do
@@ -94,7 +98,8 @@ public partial class App : Application
                     throw new InvalidOperationException($"Panel '{tag}' did not show.");
                 await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
                 await Task.Delay(1500);
-                window.SaveScreenshot(Path.Combine("screenshots", tag + ".png"));
+                window.SaveScreenshot(Path.Combine(folder, tag + ".png"));
+            }
             }
             window.OverviewPanel.ShowTechPanel(1);
             await Task.Delay(500);
