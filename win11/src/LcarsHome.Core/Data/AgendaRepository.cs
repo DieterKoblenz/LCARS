@@ -10,7 +10,7 @@ public sealed class AgendaRepository(LcarsDatabase db)
     {
         using var c = db.Open();
         using var cmd = c.CreateCommand();
-        cmd.CommandText = "SELECT id, description, start_ticks, duration_ticks, recurrence, alarm_minutes, color FROM agenda ORDER BY start_ticks;";
+        cmd.CommandText = "SELECT id, description, start_ticks, duration_ticks, recurrence, alarm_minutes, color, count_years FROM agenda ORDER BY start_ticks;";
         using var r = cmd.ExecuteReader();
         var list = new List<AgendaItem>();
         while (r.Read())
@@ -25,7 +25,7 @@ public sealed class AgendaRepository(LcarsDatabase db)
         using var cmd = c.CreateCommand();
         // Recurring items can start long before the range, so always load them.
         cmd.CommandText = """
-            SELECT id, description, start_ticks, duration_ticks, recurrence, alarm_minutes, color FROM agenda
+            SELECT id, description, start_ticks, duration_ticks, recurrence, alarm_minutes, color, count_years FROM agenda
             WHERE start_ticks < $to AND (recurrence <> 0 OR start_ticks + duration_ticks >= $from);
             """;
         cmd.Parameters.AddWithValue("$from", from.Ticks);
@@ -44,8 +44,8 @@ public sealed class AgendaRepository(LcarsDatabase db)
         if (item.Id == 0)
         {
             cmd.CommandText = """
-                INSERT INTO agenda (description, start_ticks, duration_ticks, recurrence, alarm_minutes, color)
-                VALUES ($d, $s, $du, $r, $a, $c);
+                INSERT INTO agenda (description, start_ticks, duration_ticks, recurrence, alarm_minutes, color, count_years)
+                VALUES ($d, $s, $du, $r, $a, $c, $y);
                 SELECT last_insert_rowid();
                 """;
         }
@@ -53,7 +53,7 @@ public sealed class AgendaRepository(LcarsDatabase db)
         {
             cmd.CommandText = """
                 UPDATE agenda SET description = $d, start_ticks = $s, duration_ticks = $du,
-                    recurrence = $r, alarm_minutes = $a, color = $c
+                    recurrence = $r, alarm_minutes = $a, color = $c, count_years = $y
                 WHERE id = $id;
                 """;
             cmd.Parameters.AddWithValue("$id", item.Id);
@@ -64,12 +64,15 @@ public sealed class AgendaRepository(LcarsDatabase db)
         cmd.Parameters.AddWithValue("$r", (int)item.Recurrence);
         cmd.Parameters.AddWithValue("$a", (object?)item.AlarmMinutesBefore ?? DBNull.Value);
         cmd.Parameters.AddWithValue("$c", item.ColorIndex);
+        cmd.Parameters.AddWithValue("$y", item.CountYears ? 1 : 0);
 
         if (item.Id == 0)
             item.Id = Convert.ToInt64(cmd.ExecuteScalar());
         else
             cmd.ExecuteNonQuery();
     }
+
+    public AgendaItem? Get(long id) => GetAll().FirstOrDefault(i => i.Id == id);
 
     public void Delete(long id)
     {
@@ -89,5 +92,6 @@ public sealed class AgendaRepository(LcarsDatabase db)
         Recurrence = (Recurrence)r.GetInt32(4),
         AlarmMinutesBefore = r.IsDBNull(5) ? null : r.GetInt32(5),
         ColorIndex = r.GetInt32(6),
+        CountYears = r.GetInt32(7) != 0,
     };
 }

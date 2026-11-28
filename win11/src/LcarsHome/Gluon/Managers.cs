@@ -28,9 +28,11 @@ public struct AgendaItem
     public DateTime alarmdate;
     public AgendaItemRecur recur;
     public int recursions;
+    /// <summary>Set for annual series from Home Assistant whose first year is unknown.</summary>
+    public bool nocountyears;
 
     public override string ToString() =>
-        recur == AgendaItemRecur.Annually ? description + " - " + recursions : description;
+        recur == AgendaItemRecur.Annually && !nocountyears ? description + " - " + recursions : description;
 
     internal static AgendaItem FromOccurrence(AgendaOccurrence o)
     {
@@ -46,6 +48,7 @@ public struct AgendaItem
             alarm = i.AlarmMinutesBefore.HasValue,
             recur = (AgendaItemRecur)(int)i.Recurrence,
             recursions = o.Recursions,
+            nocountyears = !i.CountYears,
         };
         item.alarmdate = item.alarm ? o.Start.AddMinutes(-i.AlarmMinutesBefore!.Value) : o.Start;
         return item;
@@ -60,6 +63,7 @@ public struct AgendaItem
         Start = startdate,
         Duration = duration,
         Recurrence = (Recurrence)(int)recur,
+        CountYears = !nocountyears,
         AlarmMinutesBefore = alarm ? (int)Math.Round((startdate - alarmdate).TotalMinutes) : null,
     };
 }
@@ -77,12 +81,14 @@ public sealed class AgendaManager(AgendaRepository repo)
     public bool AddOrUpdateItem(AgendaItem i)
     {
         repo.Save(i.ToCore());
+        GluonApp.DataChanged();
         return true;
     }
 
     public bool RemoveItem(AgendaItem i)
     {
         repo.Delete(i.id);
+        GluonApp.DataChanged();
         return true;
     }
 }
@@ -102,18 +108,21 @@ public struct NoteItem
         n.Id = 0;
         GluonApp.NotesRepo.Save(n);
         id = n.Id;
+        GluonApp.DataChanged();
         return true;
     }
 
     public bool SqlUpdate()
     {
         GluonApp.NotesRepo.Save(ToCore());
+        GluonApp.DataChanged();
         return true;
     }
 
     public bool SqlDelete()
     {
         GluonApp.NotesRepo.Delete(id);
+        GluonApp.DataChanged();
         return true;
     }
 
@@ -121,6 +130,7 @@ public struct NoteItem
     public static bool SqlSwap(NoteItem first, NoteItem second)
     {
         GluonApp.NotesRepo.Swap(first.ToCore(), second.ToCore());
+        GluonApp.DataChanged();
         return true;
     }
 }
@@ -130,7 +140,13 @@ public sealed class NotesManager(NotesRepository repo)
     public List<NoteItem> GetAllItems() =>
         repo.GetAll().Select(n => new NoteItem { id = n.Id, note = n.Text }).ToList();
 
-    public bool DeleteEmptyNotes() => repo.DeleteEmptyNotes();
+    public bool DeleteEmptyNotes()
+    {
+        var removed = repo.DeleteEmptyNotes();
+        if (removed)
+            GluonApp.DataChanged();
+        return removed;
+    }
 }
 
 public struct GroceriesItem
@@ -145,12 +161,14 @@ public struct GroceriesItem
     public bool SqlUpdateOrInsert(bool increasecount)
     {
         GluonApp.GroceriesRepo.Set(name, list, count, increasecount);
+        GluonApp.DataChanged();
         return true;
     }
 
     public bool SqlDelete()
     {
         GluonApp.GroceriesRepo.Delete(name, list);
+        GluonApp.DataChanged();
         return true;
     }
 }
@@ -160,6 +178,7 @@ public sealed class GroceriesManager(GroceriesRepository repo)
     public bool DeleteAllItems(int list)
     {
         repo.Clear(list);
+        GluonApp.DataChanged();
         return true;
     }
 
@@ -172,6 +191,9 @@ public sealed class GroceriesManager(GroceriesRepository repo)
     public List<GroceriesItem> GetRecentlyUsedItems() =>
         repo.GetSuggestions(mostRecent: true).Select(s => new GroceriesItem { name = s.Name, count = s.TimesUsed }).ToList();
 
-    public void AddOrUpdateItem(GroceriesItem item, bool increasecount) =>
+    public void AddOrUpdateItem(GroceriesItem item, bool increasecount)
+    {
         repo.Set(item.name, item.list, item.count, increasecount);
+        GluonApp.DataChanged();
+    }
 }

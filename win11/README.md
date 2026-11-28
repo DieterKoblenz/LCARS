@@ -54,6 +54,51 @@ Options:
   **Esc** leaves it and **Ctrl+Shift+X** closes the program (as in the original).
 - `--db <path>` uses a different database file, for example one in a synced folder.
 
+## Home Assistant
+
+Notes, the three shopping lists and the agenda can be coupled to Home Assistant. Changes made on either side
+show up on the other within the sync interval (30 seconds); a change here is sent within a couple of seconds.
+The local database stays as a cache, so LCARS keeps working when Home Assistant is down.
+
+Make a long-lived access token in Home Assistant (your profile, **Security**, **Long-lived access tokens**) and
+add these lines to `Settings.cfg` (next to `LcarsHome.exe` or in `%LOCALAPPDATA%\LcarsHome`). Leave out what
+should stay local only.
+
+```
+homeassistant.url = "http://homeassistant.local:8123";
+homeassistant.token = "<long-lived access token>";
+homeassistant.interval = 30;
+
+homeassistant.notes = "todo.lcars_notities";
+homeassistant.groceries1 = "todo.boodschappen";
+homeassistant.groceries2 = "todo.shopping_list";
+homeassistant.groceries3 = "";
+
+// New appointments go to this calendar.
+homeassistant.agenda = "calendar.your_calendar";
+// Calendars to show, with the colour the original used for each person (pascal, marlies, both).
+homeassistant.calendars = "calendar.your_calendar:pascal, calendar.partner:marlies, calendar.verjaardagen:both";
+```
+
+How it maps:
+
+- **Notes** are items on a to-do list. The first line is the item, the other lines its description. Checking a
+  note off in Home Assistant removes it here.
+- **Groceries**: a count above one is written in front of the name (`3x Melk`); `3 x Melk` and `3X Melk` typed
+  in Home Assistant work too. Removing an item here (or **Clear**) checks it off there. Items added in Home
+  Assistant count towards **Most Used**.
+- **Agenda**: events from a month back to 400 days ahead. Weekly, monthly and yearly series become one recurring
+  appointment; other series (several weekdays, an end date) show per occurrence. Only the `homeassistant.agenda`
+  calendar is changed from LCARS; edits to events of the other calendars are undone at the next sync. LCARS keeps
+  its colour, alarm and the first year of yearly items on the last line of the event description
+  (`LCARS: alarm=15`), only when they differ from the defaults. Calendars that can't update events (Google)
+  are changed by deleting and recreating the event.
+- When both sides changed the same item, Home Assistant wins. A sync that would delete more than ten items in
+  Home Assistant at once deletes none and writes a line to `Log.txt` instead.
+
+Problems (Home Assistant unreachable, a token that is refused, a list that doesn't exist) go to
+`%LOCALAPPDATA%\LcarsHome\Log.txt`.
+
 ## Building
 
 ```
@@ -67,7 +112,8 @@ tests run anywhere.
 
 ## Layout
 
-- `src/LcarsHome.Core`: SQLite repositories, recurrence, alarms and the radar image processing (no UI)
+- `src/LcarsHome.Core`: SQLite repositories, recurrence, alarms, the radar image processing and the Home Assistant
+  client and sync (`HomeAssistant/`, `Sync/`; no UI)
 - `src/LcarsHome/Gluon`: the original display controls, palette, sounds and data classes, in WPF
 - `src/LcarsHome/Panels`: the screens. `*.xaml` is generated, `*.xaml.cs` is the ported panel code
 - `tools/generate_xaml.py`: regenerates the XAML from `../Source` (`python3 win11/tools/generate_xaml.py`)

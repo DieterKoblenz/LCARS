@@ -79,7 +79,23 @@ public partial class MainWindow : Window
 
         // Start stuff up
         BuienradarPanel.RefreshList();
-        Loaded += (_, _) => ShowTaggedPanel("overview");
+        Loaded += (_, _) =>
+        {
+            ShowTaggedPanel("overview");
+            GluonApp.HomeAssistant?.Start();
+        };
+    }
+
+    /// <summary>Home Assistant changed notes, groceries or appointments: refresh what is on screen.</summary>
+    public void HomeAssistantChanged()
+    {
+        OverviewPanel.UpdateAgenda();
+        OverviewPanel.UpdateNotes();
+        foreach (var p in panels)
+        {
+            if (p.Visible && p is IHomeAssistantRefresh r)
+                r.RefreshFromHomeAssistant();
+        }
     }
 
     private T Add<T>(T panel, string tag) where T : DisplayPanel

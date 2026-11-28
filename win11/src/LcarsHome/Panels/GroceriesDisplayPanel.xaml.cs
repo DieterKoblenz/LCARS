@@ -6,7 +6,7 @@ using MouseEventArgs = LcarsHome.Gluon.GMouseEventArgs;
 namespace LcarsHome.Panels;
 
 // Ported from Groceries/GroceriesDisplayPanel.cs
-public partial class GroceriesDisplayPanel
+public partial class GroceriesDisplayPanel : IHomeAssistantRefresh
 {
     private const int NUM_MAIN_ITEM_CONTROLS = 19;
     private const int NUM_QUICK_ITEM_CONTROLS = 19;
@@ -516,5 +516,15 @@ public partial class GroceriesDisplayPanel
         DisplayButton c = (DisplayButton)sender;
         if(int.TryParse(c.Tag.ToString(), out listindex))
             SelectList(listindex);
+    }
+
+    // Home Assistant changed the lists (not while an item is selected here)
+    public void RefreshFromHomeAssistant()
+    {
+        if(selectedindex >= 0 || selectedlist < 0) return;
+        used = GluonApp.Groceries.GetMostUsedItems().ToArray();
+        items = GluonApp.Groceries.GetAllItems(selectedlist).ToArray();
+        RefreshMainItems();
+        RefreshQuickItems();
     }
 }

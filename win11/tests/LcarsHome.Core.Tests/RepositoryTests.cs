@@ -140,6 +140,8 @@ public sealed class RepositoryTests : IDisposable
                 conn.Open();
                 using var cmd = conn.CreateCommand();
                 cmd.CommandText = """
+                    CREATE TABLE agenda (id INTEGER PRIMARY KEY AUTOINCREMENT, description TEXT NOT NULL, start_ticks INTEGER NOT NULL,
+                        duration_ticks INTEGER NOT NULL, recurrence INTEGER NOT NULL DEFAULT 0, alarm_minutes INTEGER NULL, color INTEGER NOT NULL DEFAULT 0);
                     CREATE TABLE groceries (name TEXT NOT NULL COLLATE NOCASE PRIMARY KEY, count INTEGER NOT NULL);
                     CREATE TABLE groceries_history (name TEXT NOT NULL COLLATE NOCASE PRIMARY KEY, times_used INTEGER NOT NULL, last_used_ticks INTEGER NOT NULL);
                     INSERT INTO groceries VALUES ('Eggs', 12);

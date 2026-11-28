@@ -6,7 +6,7 @@ using MouseEventArgs = LcarsHome.Gluon.GMouseEventArgs;
 namespace LcarsHome.Panels;
 
 // Ported from Notes/NotesDisplayPanel.cs
-public partial class NotesDisplayPanel
+public partial class NotesDisplayPanel : IHomeAssistantRefresh
 {
     private const int NUM_MAIN_ITEM_CONTROLS = 10;
 
@@ -401,5 +401,15 @@ public partial class NotesDisplayPanel
             items = GluonApp.Notes.GetAllItems().ToArray();
             RefreshMainItems();
         }
+    }
+
+    // Home Assistant changed the notes (not while one is being edited here)
+    public void RefreshFromHomeAssistant()
+    {
+        if(selectedindex >= 0) return;
+        items = GluonApp.Notes.GetAllItems().ToArray();
+        if(scrolloffset > Math.Max(0, items.Length - NUM_MAIN_ITEM_CONTROLS))
+            scrolloffset = Math.Max(0, items.Length - NUM_MAIN_ITEM_CONTROLS);
+        RefreshMainItems();
     }
 }

@@ -7,7 +7,7 @@ namespace LcarsHome.Core.Data;
 /// </summary>
 public sealed class LcarsDatabase
 {
-    private const int SchemaVersion = 2;
+    private const int SchemaVersion = 3;
 
     public string ConnectionString { get; }
 
@@ -96,6 +96,24 @@ public sealed class LcarsDatabase
                 INSERT INTO groceries_v2 (name, list, count) SELECT name, 0, count FROM groceries;
                 DROP TABLE groceries;
                 ALTER TABLE groceries_v2 RENAME TO groceries;
+                """;
+            cmd.ExecuteNonQuery();
+        }
+        if (version < 3)
+        {
+            // Version 3 couples to Home Assistant: which local row belongs to which remote item, and
+            // what both looked like at the last sync. Agenda items from Home Assistant whose first
+            // occurrence is unknown don't show the original's year count.
+            cmd.CommandText = """
+                CREATE TABLE ha_links (
+                    kind      TEXT NOT NULL,
+                    local_key TEXT NOT NULL,
+                    remote_id TEXT NOT NULL,
+                    local_fp  TEXT NOT NULL,
+                    remote_fp TEXT NOT NULL,
+                    PRIMARY KEY (kind, local_key)
+                );
+                ALTER TABLE agenda ADD COLUMN count_years INTEGER NOT NULL DEFAULT 1;
                 """;
             cmd.ExecuteNonQuery();
         }
