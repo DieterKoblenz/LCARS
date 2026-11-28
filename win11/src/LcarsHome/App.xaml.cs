@@ -8,6 +8,8 @@ namespace LcarsHome;
 
 public partial class App : Application
 {
+    private WebRemote? remote;
+
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
@@ -30,6 +32,7 @@ public partial class App : Application
                 dbPath = e.Args[++i];
         }
 
+        GluonApp.SmokeTest = smokeTest;
         try
         {
             // The smoke test works on example data and never touches Home Assistant.
@@ -65,6 +68,8 @@ public partial class App : Application
 
         if (smokeTest)
             RunSmokeTest(window);
+        else
+            remote = WebRemote.Start();
     }
 
     /// <summary>
@@ -76,6 +81,20 @@ public partial class App : Application
         try
         {
             SeedSmokeTestData();
+            var t = DateTime.Today.AddHours(DateTime.Now.Hour).AddMinutes(DateTime.Now.Minute);
+            window.TreintijdenPanel.ShowExample(new List<LcarsHome.Core.Trains.NsDeparture>
+            {
+                new(t.AddMinutes(4), t.AddMinutes(4), "Roermond", "3b", "3b", "Intercity", false, []),
+                new(t.AddMinutes(9), t.AddMinutes(12), "Heerlen", "1", "2", "Sprinter", false, []),
+                new(t.AddMinutes(17), t.AddMinutes(17), "Eindhoven Centraal", "3a", "3a", "Intercity", false,
+                    [new("Rijdt niet verder dan Weert", true)]),
+                new(t.AddMinutes(24), t.AddMinutes(24), "Maastricht", "4", "4", "Sprinter", true, []),
+                new(t.AddMinutes(34), t.AddMinutes(34), "Alkmaar", "3b", "3b", "Intercity", false, []),
+            });
+            // The original 5:4 screen, then 16:9 widescreen (1820×1024).
+            foreach (var (width, folder) in new[] { (1280, "screenshots"), (1820, Path.Combine("screenshots", "wide")) })
+            {
+            window.SetScreenWidth(width, force: true);
             foreach (var tag in window.PanelTags.Where(t => t != "error").Append("overview"))
             {
                 // Set up the editors the way the screens that open them do
@@ -83,6 +102,13 @@ public partial class App : Application
                 {
                     window.AgendaDayPanel.ReturnPanel = "agenda";
                     window.AgendaDayPanel.SetupDay(DateTime.Today);
+                }
+                else if (tag == "transferobex")
+                {
+                    window.ObexTransferPanel.TransferSingleObject(new TransferObject
+                    {
+                        Filename = "Boodschappen.txt", MimeType = "text/plain", Data = new byte[1234],
+                    });
                 }
                 else if (tag == "agendaitem")
                 {
@@ -94,7 +120,8 @@ public partial class App : Application
                     throw new InvalidOperationException($"Panel '{tag}' did not show.");
                 await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
                 await Task.Delay(1500);
-                window.SaveScreenshot(Path.Combine("screenshots", tag + ".png"));
+                window.SaveScreenshot(Path.Combine(folder, tag + ".png"));
+            }
             }
             window.OverviewPanel.ShowTechPanel(1);
             await Task.Delay(500);
@@ -136,6 +163,7 @@ public partial class App : Application
 
     protected override void OnExit(ExitEventArgs e)
     {
+        remote?.Dispose();
         GluonApp.Sounds.Dispose();
         base.OnExit(e);
     }

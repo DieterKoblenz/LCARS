@@ -27,11 +27,17 @@ public static class GluonApp
     /// <summary>The Home Assistant coupling, or null when Settings.cfg doesn't configure one.</summary>
     public static HomeAssistantLink? HomeAssistant { get; private set; }
 
+    public static PowerManager Power { get; } = new();
+    public static ScreenDisplay Display { get; } = new();
+    public static BluetoothManager Bluetooth { get; } = new();
+
     /// <summary>Settings.cfg values other than colours (e.g. "buienradar.url").</summary>
     public static IReadOnlyDictionary<string, string> Settings { get; private set; } = new Dictionary<string, string>();
 
     public static bool AccessEnabled { get; set; }
     public static bool AppRunning { get; set; }
+    /// <summary>The CI smoke test: no browser, network services or Home Assistant.</summary>
+    public static bool SmokeTest { get; set; }
 
     private static string? errorMessage;
     /// <summary>Like the original, only the first error message is kept until it is cleared.</summary>
@@ -78,6 +84,41 @@ public static class GluonApp
         infoFlasher.Tick += (_, _) => { InfoFlashState = !InfoFlashState; FlashInfo?.Invoke(); };
         infoFlasher.Start();
         AppRunning = true;
+    }
+
+    /// <summary>Root folder of the media library (Settings.cfg: libraryroot; default: the Music folder).</summary>
+    public static string LibraryRoot
+    {
+        get
+        {
+            var root = Setting("libraryroot", Environment.GetFolderPath(Environment.SpecialFolder.MyMusic));
+            return Path.TrimEndingDirectorySeparator(Path.GetFullPath(root));
+        }
+    }
+
+    /// <summary>Playlists (*.m3u) live in Playlists under the library root, as in the original.</summary>
+    public static string PlaylistsPath
+    {
+        get
+        {
+            var p = Setting("playlistspath", Path.Combine(LibraryRoot, "Playlists"));
+            try { Directory.CreateDirectory(p); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+            return p;
+        }
+    }
+
+    /// <summary>Videos that can play (muted) behind music (Settings.cfg: multiplexroot).</summary>
+    public static string MultiplexRoot => Setting("multiplexroot", Environment.GetFolderPath(Environment.SpecialFolder.MyVideos));
+
+    /// <summary>Where the browser saves downloads (Settings.cfg: downloadspath; default: the Downloads folder).</summary>
+    public static string DownloadsPath
+    {
+        get
+        {
+            var p = Setting("downloadspath", Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads"));
+            try { Directory.CreateDirectory(p); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+            return Path.TrimEndingDirectorySeparator(Path.GetFullPath(p));
+        }
     }
 
     public static string Setting(string key, string fallback) =>

@@ -1,7 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <TargetFramework>net8.0-windows</TargetFramework>
+    <TargetFramework>net8.0-windows10.0.19041.0</TargetFramework>
+    <SupportedOSPlatformVersion>10.0.17763.0</SupportedOSPlatformVersion>
     <UseWPF>true</UseWPF>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
@@ -17,6 +18,8 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\LcarsHome.Core\LcarsHome.Core.csproj" />
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4370.26" />
+    <PackageReference Include="InTheHand.Net.Bluetooth" Version="4.1.44" />
   </ItemGroup>
   <ItemGroup>
     <!-- Reuse the original sound effects from the old Build folder instead of copying them. -->

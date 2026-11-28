@@ -8,10 +8,13 @@ internal static class Anchoring
 {
     public static void Apply(FrameworkElement child, bool horizontal, double delta)
     {
+        if (WideLayout.Busy)
+            return;
         var anchor = child switch
         {
             GluonControl g => g.Anchor,
             DisplayTextBox t => t.Anchor,
+            MediaHost m => m.Anchor,
             _ => null,
         } ?? "Top,Left";
         bool near = anchor.Contains(horizontal ? "Left" : "Top", StringComparison.Ordinal);

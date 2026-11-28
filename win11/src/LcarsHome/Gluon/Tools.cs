@@ -9,6 +9,10 @@ public static class Tools
     public static int Bool2Int(bool v) => v ? 1 : 0;
     public static bool Int2Bool(int v) => v != 0;
     public static int Clamp(int value, int min, int max) => Math.Min(Math.Max(value, min), max);
+
+    /// <summary>Tabs and line breaks become spaces, and runs of spaces become one.</summary>
+    public static string StripExcessiveWhitespace(string str) =>
+        System.Text.RegularExpressions.Regex.Replace(str.Replace('\t', ' ').Replace('\n', ' ').Replace('\r', ' '), " {2,}", " ");
 }
 
 public sealed class AgendaItemSorter : IComparer<AgendaItem>

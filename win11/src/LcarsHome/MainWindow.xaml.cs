@@ -41,6 +41,13 @@ public partial class MainWindow : Window
     public GroceriesDisplayPanel GroceriesPanel { get; }
     public AddGroceriesDisplayPanel AddGroceriesPanel { get; }
     public BuienradarDisplayPanel BuienradarPanel { get; }
+    public TreintijdenDisplayPanel TreintijdenPanel { get; }
+    public MediaPlayerDisplayPanel MediaPlayerPanel { get; }
+    public LibraryBrowserDisplayPanel LibraryBrowser { get; }
+    public LibrarySearchDisplayPanel LibrarySearch { get; }
+    public PlaylistsDisplayPanel PlaylistsPanel { get; }
+    public InternetDisplayPanel InternetPanel { get; }
+    public ObexTransferDisplayPanel ObexTransferPanel { get; }
 
     public MainWindow()
     {
@@ -53,11 +60,18 @@ public partial class MainWindow : Window
         AgendaDayPanel = Add(new AgendaEditDisplayPanel(), "agendaday");
         AgendaItemPanel = Add(new AgendaItemDisplayPanel(), "agendaitem");
         BuienradarPanel = Add(new BuienradarDisplayPanel(), "buienradar");
+        TreintijdenPanel = Add(new TreintijdenDisplayPanel(), "treintijden");
         AccessPanel = Add(new AccessDisplayPanel(), "accessport");
         GroceriesPanel = Add(new GroceriesDisplayPanel(), "groceries");
         AddGroceriesPanel = Add(new AddGroceriesDisplayPanel(), "addgroceries");
         ErrorPanel = Add(new ErrorDisplayPanel(), "error");
         NotesPanel = Add(new NotesDisplayPanel(), "notes");
+        MediaPlayerPanel = Add(new MediaPlayerDisplayPanel(), "mediaplayer");
+        LibraryBrowser = Add(new LibraryBrowserDisplayPanel(), "librarybrowser");
+        LibrarySearch = Add(new LibrarySearchDisplayPanel(), "searchlibrary");
+        PlaylistsPanel = Add(new PlaylistsDisplayPanel(), "playlists");
+        InternetPanel = Add(new InternetDisplayPanel(), "internet");
+        ObexTransferPanel = Add(new ObexTransferDisplayPanel(), "transferobex");
 
         // Exchange some references
         AgendaPanel.DayEditor = AgendaDayPanel;
@@ -78,7 +92,10 @@ public partial class MainWindow : Window
         PreviewTouchDown += (_, _) => UserActivity();
 
         // Start stuff up
+        if (TreintijdenDisplayPanel.Configured)
+            TreintijdenPanel.RefreshList();
         BuienradarPanel.RefreshList();
+        SizeChanged += (_, _) => FitToWindow();
         Loaded += (_, _) =>
         {
             ShowTaggedPanel("overview");
@@ -111,10 +128,68 @@ public partial class MainWindow : Window
         return panel;
     }
 
+    /// <summary>Width of the screen in original pixels; the height is always 1024.</summary>
+    public int ScreenWidth { get; private set; } = ORIG_RES_WIDTH;
+
+    /// <summary>
+    /// A wider screen gets wider screens instead of black bars (see WideLayout). The height stays
+    /// 1024 (scaled to fit), the width follows the window shape and is never narrower than the
+    /// original 1280.
+    /// </summary>
+    private void FitToWindow()
+    {
+        if (ActualWidth <= 0 || ActualHeight <= 0 || forcedwidth > 0)
+            return;
+        var host = Content as FrameworkElement;
+        double w = host?.ActualWidth > 0 ? host.ActualWidth : ActualWidth;
+        double h = host?.ActualHeight > 0 ? host.ActualHeight : ActualHeight;
+        SetScreenWidth((int)Math.Round(ORIG_RES_HEIGHT * w / h));
+    }
+
+    private int forcedwidth;
+
+    /// <summary>Lays the screens out for a given width (the smoke test uses this for widescreen screenshots).</summary>
+    public void SetScreenWidth(int width, bool force = false)
+    {
+        if (force)
+            forcedwidth = width;
+        width = Math.Max(ORIG_RES_WIDTH, width);
+        if (width == ScreenWidth)
+            return;
+        ScreenWidth = width;
+        panelhost.Width = width;
+        foreach (var p in panels)
+        {
+            p.Width = width;
+            WideLayout.Apply(p, p.PanelTag, width - ORIG_RES_WIDTH);
+        }
+    }
+
     /// <summary>All panel tags, for the smoke test.</summary>
     public IEnumerable<string> PanelTags => panels.Select(p => p.PanelTag);
 
     // This shows the panel with the given tag
+    /// <summary>True when files can be sent over Bluetooth (the transfer screen).</summary>
+    public bool CanTransfer => GluonApp.Bluetooth.Available;
+
+    /// <summary>Sends a file over Bluetooth and returns to the given screen afterwards.</summary>
+    public bool TransferFile(string filepathname, string returnpanel)
+    {
+        // The original sent files up to 100 MB
+        var fi = new System.IO.FileInfo(filepathname);
+        if (!fi.Exists || fi.Length >= 100000000)
+            return false;
+        ObexTransferPanel.TransferSingleObject(new TransferObject
+        {
+            Filename = fi.Name,
+            MimeType = BluetoothManager.MimeType(fi.Name),
+            Data = System.IO.File.ReadAllBytes(filepathname),
+        });
+        ObexTransferPanel.ReturnPanel = returnpanel;
+        ShowTaggedPanel("transferobex");
+        return true;
+    }
+
     public void ShowTaggedPanel(string tag)
     {
         NextPanelTag = tag;
@@ -236,6 +311,7 @@ public partial class MainWindow : Window
     // until the screen is touched.
     private void alarmchecker_Tick(object? sender, EventArgs e)
     {
+        GluonApp.Power.Process();
         var now = DateTime.Now;
         var after = lastalarmcheck < now.AddMinutes(-5) ? now.AddMinutes(-5) : lastalarmcheck;
         lastalarmcheck = now;
@@ -274,11 +350,11 @@ public partial class MainWindow : Window
         OverviewPanel.ShowAlarm(null);
     }
 
-    /// <summary>Saves the 1280×1024 screen as a PNG (used by the smoke test).</summary>
+    /// <summary>Saves the screen (1024 high) as a PNG (used by the smoke test).</summary>
     public void SaveScreenshot(string path)
     {
         panelhost.UpdateLayout();
-        var bmp = new System.Windows.Media.Imaging.RenderTargetBitmap(ORIG_RES_WIDTH, ORIG_RES_HEIGHT, 96, 96, System.Windows.Media.PixelFormats.Pbgra32);
+        var bmp = new System.Windows.Media.Imaging.RenderTargetBitmap(ScreenWidth, ORIG_RES_HEIGHT, 96, 96, System.Windows.Media.PixelFormats.Pbgra32);
         bmp.Render(panelhost);
         var encoder = new System.Windows.Media.Imaging.PngBitmapEncoder();
         encoder.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(bmp));

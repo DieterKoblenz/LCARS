@@ -94,9 +94,21 @@ public partial class OverviewDisplayPanel
         exitbutton.Visible = true;
 #endif
 
-        // Screens of the original that are not part of this rebuild yet are shown disabled.
-        foreach (var b in new[] { internetbutton, nsbutton, librarybutton, playerbutton, downloadsbutton, mapbutton })
-            b.Enabled = false;
+        // Downloads and Map had no screen in the original; here they open the library browser on the
+        // Downloads folder and the browser on a map of home.
+        // Network had no screen either; it opens the network routes (NET) tech panel.
+        internetbutton.Enabled = downloadsbutton.Enabled = mapbutton.Enabled = networkbutton.Enabled = true;
+        networkbutton.Click += (_, _) => ShowTechPanel(0);
+        downloadsbutton.Click += (_, _) =>
+        {
+            GluonApp.MainWindow.LibraryBrowser.ShowDownloads();
+            GluonApp.MainWindow.ShowTaggedPanel("librarybrowser");
+        };
+        mapbutton.Click += (_, _) =>
+        {
+            GluonApp.MainWindow.InternetPanel.ShowMap();
+            GluonApp.MainWindow.ShowTaggedPanel("internet");
+        };
 
         clocktimer_Tick(this, EventArgs.Empty);
     }
@@ -547,7 +559,8 @@ public partial class OverviewDisplayPanel
     // Library
     private void librarybutton_Click(object sender, EventArgs e)
     {
-                GluonApp.MainWindow.ShowTaggedPanel("librarybrowser");
+        GluonApp.MainWindow.LibraryBrowser.ShowLibrary();
+        GluonApp.MainWindow.ShowTaggedPanel("librarybrowser");
     }
 
     // Media player

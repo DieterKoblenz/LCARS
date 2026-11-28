@@ -138,6 +138,14 @@ public abstract class GluonControl : Canvas, IColorable, IVisibleInfo
     /// <summary>GDI's TextRenderer leaves about 1/6 em free on both sides of label text.</summary>
     protected double GdiPadding => EmSize / 6.0;
 
+    /// <summary>The width an AutoSize WinForms control would take for this text.</summary>
+    public int PreferredWidth(string s)
+    {
+        var ft = new FormattedText(StripMnemonic(s ?? ""), CultureInfo.CurrentCulture, FlowDirection.LeftToRight, Typeface, EmSize,
+            Brushes.Black, 1.0);
+        return (int)Math.Ceiling(ft.WidthIncludingTrailingWhitespace + 2 * GdiPadding + TextPadding.Left + TextPadding.Right);
+    }
+
     protected FormattedText MakeText(string s, Brush brush, double maxWidth)
     {
         var ft = new FormattedText(s, CultureInfo.CurrentCulture, FlowDirection.LeftToRight, Typeface, EmSize, brush,
@@ -242,6 +250,7 @@ public abstract class GluonControl : Canvas, IColorable, IVisibleInfo
     // ---- mouse helpers -----------------------------------------------------
 
     public event EventHandler? Click;
+    public event EventHandler? DoubleClick;
     public event EventHandler<GMouseEventArgs>? GMouseDown;
     public event EventHandler<GMouseEventArgs>? GMouseUp;
     public event EventHandler<GMouseEventArgs>? GMouseMove;
@@ -253,6 +262,7 @@ public abstract class GluonControl : Canvas, IColorable, IVisibleInfo
     }
 
     protected void RaiseClick() => Click?.Invoke(this, EventArgs.Empty);
+    protected void RaiseDoubleClick() => DoubleClick?.Invoke(this, EventArgs.Empty);
     protected void RaiseMouseDown(MouseEventArgs e) => GMouseDown?.Invoke(this, MouseArgs(e));
     protected void RaiseMouseUp(MouseEventArgs e) => GMouseUp?.Invoke(this, MouseArgs(e));
 

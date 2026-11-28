@@ -42,6 +42,13 @@ PANELS = [
     ('Groceries/AddGroceriesDisplayPanel', 'AddGroceriesDisplayPanel', ('Impact', 24.0, False), True),
     ('Environment/BuienradarDisplayPanel', 'BuienradarDisplayPanel', ('Impact', 24.0, False), True),
     ('Controls/DisplayKeyboard', 'DisplayKeyboard', None, False),
+    ('Environment/TreintijdenDisplayPanel', 'TreintijdenDisplayPanel', ('Impact', 24.0, False), True),
+    ('Multimedia/InternetDisplayPanel', 'InternetDisplayPanel', ('Impact', 24.0, False), True),
+    ('Multimedia/MediaPlayerDisplayPanel', 'MediaPlayerDisplayPanel', ('Impact', 24.0, False), True),
+    ('Multimedia/LibraryBrowserDisplayPanel', 'LibraryBrowserDisplayPanel', ('Impact', 24.0, False), True),
+    ('Multimedia/LibrarySearchDisplayPanel', 'LibrarySearchDisplayPanel', ('Impact', 24.0, False), True),
+    ('Multimedia/PlaylistsDisplayPanel', 'PlaylistsDisplayPanel', ('Impact', 24.0, False), True),
+    ('Obex/ObexTransferDisplayPanel', 'ObexTransferDisplayPanel', ('Impact', 24.0, False), True),
 ]
 
 GLUON_TYPES = {
@@ -50,6 +57,8 @@ GLUON_TYPES = {
     'DisplayBar': 'g:DisplayBar',
     'DisplayFrame': 'g:DisplayFrame',
     'DisplayTextBox': 'g:DisplayTextBox',
+    'TextBox': 'g:DisplayTextBox',
+    'AxWindowsMediaPlayer': 'g:MediaHost',
     'DisplayCorner': 'g:DisplayCorner',
     'DisplayArrow': 'g:DisplayArrow',
     'DisplayPictureBox': 'g:DisplayPictureBox',
@@ -68,6 +77,8 @@ EVENTS = {
     'MouseMove': 'GMouseMove',
     'ViewClicked': 'ViewClicked',
     'AddClicked': 'AddClicked',
+    'DoubleClick': 'DoubleClick',
+    'PlayStateChange': 'PlayStateChange',
 }
 TEXTBOX_EVENTS = {
     'Enter': 'GotFocus',
@@ -99,10 +110,10 @@ def attrs_for(c, inherited_font, root_size):
     if not boolv(c.get('Visible'), True):
         a.append(('Visible', 'False'))
 
-    is_textbox = c.type == 'DisplayTextBox'
+    is_textbox = c.type in ('DisplayTextBox', 'TextBox')
     f = font(c.get('Font')) or inherited_font
     if f and (c.type not in ('DisplayBar', 'DisplayFrame', 'Panel', 'DisplayCorner', 'DisplayArrow',
-                             'DisplayPictureBox', 'PictureBox')):
+                             'DisplayPictureBox', 'PictureBox', 'AxWindowsMediaPlayer')):
         a += [('FontName', f[0]), ('FontPt', fmt(f[1]))]
         if f[2]:
             a.append(('FontBold', 'True'))
@@ -144,7 +155,7 @@ def attrs_for(c, inherited_font, root_size):
             a.append(('InverseFlash', 'True'))
     if c.type == 'DisplayBar' and c.get('BlockMouseInput') and not boolv(c.get('BlockMouseInput'), True):
         a.append(('BlockMouseInput', 'False'))
-    if 'ClickSound' in c.props and c.type != 'DisplayTextBox':
+    if 'ClickSound' in c.props and not is_textbox:
         cs = string(c.get('ClickSound'))
         a.append(('ClickSound', cs or ''))
     if c.get('FocusControl') and c.get('FocusControl') != 'null':
@@ -190,6 +201,8 @@ def emit(c, inherited_font, indent, lines, timers):
     if c.type == 'Timer':
         timers.append(c)
         return
+    if c.type == 'RemoteServiceControl':
+        return  # not visual: the web remote service is wired up in code
     if c.type not in GLUON_TYPES:
         raise SystemExit(f'Unsupported control type {c.type} ({c.name})')
     tag = GLUON_TYPES[c.type]

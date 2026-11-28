@@ -14,7 +14,9 @@ DisplayLabel, the corner curves, the flashing, the build-up animation when a scr
 The colours are those of the original Settings.cfg. To change them, put a Settings.cfg in the original format
 (`colors { 0 = -16777216; ... }`) next to `LcarsHome.exe` or in `%LOCALAPPDATA%\LcarsHome`.
 
-The original ran at 1280×1024; the whole screen is scaled to fit the monitor, with black bars on wider screens.
+The original ran at 1280×1024 (5:4). On a wider monitor (16:9, 16:10, 21:9) every screen is laid out wider, the way
+the original panels would have stretched: lists, bars and the browser get longer, pictures keep their shape. On
+a 5:4 or 4:3 monitor it looks exactly like the original.
 
 ## Screens
 
@@ -26,6 +28,14 @@ The original ran at 1280×1024; the whole screen is scaled to fit the monitor, w
 | **Notes** | Notes list, editor and on-screen keyboard |
 | **Groceries** | Three lists, the most used items for quick adding, and the Add screen |
 | **Buienradar** | The radar loop recoloured as in the original, with rain incoming and clear times |
+| **NS train times** | Departures from your station, delays, platform changes and cancellations (NS API) |
+| **Media player** | Playlist, play/pause/stop/seek, shuffle, subtitles, and video on a second screen (or full screen) |
+| **Library** | Browses the music/video library, searches it, plays or enqueues files and playlists |
+| **Playlists** | Open, save, rename and delete `.m3u` playlists |
+| **Internet** | Web browser (Edge WebView2) with the links, the on-screen keyboard, scrolling and a YouTube video on the second screen |
+| **Downloads** | The library browser on the Downloads folder (new; the button was not in use in the original) |
+| **Map** | OpenStreetMap around home in the browser (new; the button was not in use in the original) |
+| **Bluetooth transfer** | Sends a library file to a phone (OBEX Object Push) |
 | **System failure** | Shown when something goes wrong, with restart buttons |
 
 New compared with the original: agenda alarms now go off. The overview comes up, the agenda button flashes
@@ -37,9 +47,39 @@ the pixel on the 500×512 radar image in Settings.cfg, for example `buienradar.x
 `buienradar.name`, `buienradar.lat` and `buienradar.lon` change the place name and coordinates shown beside it,
 and `buienradar.url`, `buienradar.rainurl` and `buienradar.frameminutes` can be set too.
 
-Not ported, so their buttons are shown disabled as in the original when something was unavailable:
-NS train times, the media player and library, internet, downloads, map, Bluetooth transfer, the web remote
-and the power scripts.
+Everything the original had is there. The web remote (the PHP site in `../Build/Web`) is now built in: open
+`http://<computer>:8666/` on a phone to see what plays and pause, skip or stop it. Windows asks once whether to
+allow it through the firewall.
+
+### Settings
+
+Add to `Settings.cfg` what you need; everything has a default.
+
+```
+// NS train times: a free key from https://apiportal.ns.nl (Ns-App product), your station code and walking time
+ns.key = "<subscription key>";
+ns.station = "STD";
+ns.walk = 10;
+
+// Media: where the library, the playlists and the background videos for music are
+libraryroot = "D:\Media";
+playlistspath = "D:\Media\Playlists";
+multiplexroot = "D:\Media\Video";
+downloadspath = "C:\Users\you\Downloads";
+
+// Internet: the link buttons (up to ten) and the map
+internet.links = "Google=www.google.com; NS=www.ns.nl; Buienradar=www.buienradar.nl";
+map.lat = 51.0;
+map.lon = 5.87;
+map.zoom = 15;
+
+// Web remote port (0 turns it off)
+remote.port = 8666;
+
+// Every night at this time: sleep or shutdown (off when not set)
+power.time = "01:00";
+power.action = "sleep";
+```
 
 Data lives in one SQLite file at `%LOCALAPPDATA%\LcarsHome\lcars.db`, so no MySQL server is needed anymore.
 
