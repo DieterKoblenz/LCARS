@@ -27,6 +27,9 @@ public static class GluonApp
     /// <summary>The Home Assistant coupling, or null when Settings.cfg doesn't configure one.</summary>
     public static HomeAssistantLink? HomeAssistant { get; private set; }
 
+    public static PowerManager Power { get; } = new();
+    public static ScreenDisplay Display { get; } = new();
+
     /// <summary>Settings.cfg values other than colours (e.g. "buienradar.url").</summary>
     public static IReadOnlyDictionary<string, string> Settings { get; private set; } = new Dictionary<string, string>();
 
@@ -79,6 +82,30 @@ public static class GluonApp
         infoFlasher.Start();
         AppRunning = true;
     }
+
+    /// <summary>Root folder of the media library (Settings.cfg: libraryroot; default: the Music folder).</summary>
+    public static string LibraryRoot
+    {
+        get
+        {
+            var root = Setting("libraryroot", Environment.GetFolderPath(Environment.SpecialFolder.MyMusic));
+            return Path.TrimEndingDirectorySeparator(Path.GetFullPath(root));
+        }
+    }
+
+    /// <summary>Playlists (*.m3u) live in Playlists under the library root, as in the original.</summary>
+    public static string PlaylistsPath
+    {
+        get
+        {
+            var p = Setting("playlistspath", Path.Combine(LibraryRoot, "Playlists"));
+            try { Directory.CreateDirectory(p); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+            return p;
+        }
+    }
+
+    /// <summary>Videos that can play (muted) behind music (Settings.cfg: multiplexroot).</summary>
+    public static string MultiplexRoot => Setting("multiplexroot", Environment.GetFolderPath(Environment.SpecialFolder.MyVideos));
 
     public static string Setting(string key, string fallback) =>
         Settings.TryGetValue(key, out var v) && !string.IsNullOrWhiteSpace(v) ? v : fallback;

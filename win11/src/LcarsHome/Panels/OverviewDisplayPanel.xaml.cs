@@ -95,7 +95,7 @@ public partial class OverviewDisplayPanel
 #endif
 
         // Screens of the original that are not part of this rebuild yet are shown disabled.
-        foreach (var b in new[] { internetbutton, librarybutton, playerbutton, downloadsbutton, mapbutton })
+        foreach (var b in new[] { internetbutton, downloadsbutton, mapbutton })
             b.Enabled = false;
 
         clocktimer_Tick(this, EventArgs.Empty);
@@ -547,7 +547,7 @@ public partial class OverviewDisplayPanel
     // Library
     private void librarybutton_Click(object sender, EventArgs e)
     {
-                GluonApp.MainWindow.ShowTaggedPanel("librarybrowser");
+        GluonApp.MainWindow.ShowTaggedPanel("librarybrowser");
     }
 
     // Media player

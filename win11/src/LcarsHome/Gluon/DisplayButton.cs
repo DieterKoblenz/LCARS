@@ -132,6 +132,9 @@ public class DisplayButton : GluonControl
         }
         CaptureMouse();
         RaiseMouseDown(e);
+        // As in WinForms: click, double click, click.
+        if (e.ClickCount == 2)
+            RaiseDoubleClick();
     }
 
     protected override void OnMouseLeftButtonUp(MouseButtonEventArgs e)

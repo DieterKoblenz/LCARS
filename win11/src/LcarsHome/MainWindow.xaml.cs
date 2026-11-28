@@ -42,6 +42,10 @@ public partial class MainWindow : Window
     public AddGroceriesDisplayPanel AddGroceriesPanel { get; }
     public BuienradarDisplayPanel BuienradarPanel { get; }
     public TreintijdenDisplayPanel TreintijdenPanel { get; }
+    public MediaPlayerDisplayPanel MediaPlayerPanel { get; }
+    public LibraryBrowserDisplayPanel LibraryBrowser { get; }
+    public LibrarySearchDisplayPanel LibrarySearch { get; }
+    public PlaylistsDisplayPanel PlaylistsPanel { get; }
 
     public MainWindow()
     {
@@ -60,6 +64,10 @@ public partial class MainWindow : Window
         AddGroceriesPanel = Add(new AddGroceriesDisplayPanel(), "addgroceries");
         ErrorPanel = Add(new ErrorDisplayPanel(), "error");
         NotesPanel = Add(new NotesDisplayPanel(), "notes");
+        MediaPlayerPanel = Add(new MediaPlayerDisplayPanel(), "mediaplayer");
+        LibraryBrowser = Add(new LibraryBrowserDisplayPanel(), "librarybrowser");
+        LibrarySearch = Add(new LibrarySearchDisplayPanel(), "searchlibrary");
+        PlaylistsPanel = Add(new PlaylistsDisplayPanel(), "playlists");
 
         // Exchange some references
         AgendaPanel.DayEditor = AgendaDayPanel;
@@ -157,6 +165,12 @@ public partial class MainWindow : Window
     public IEnumerable<string> PanelTags => panels.Select(p => p.PanelTag);
 
     // This shows the panel with the given tag
+    /// <summary>True when files can be sent over Bluetooth (the transfer screen).</summary>
+    public bool CanTransfer => false;
+
+    /// <summary>Sends a file over Bluetooth and returns to the given screen afterwards.</summary>
+    public bool TransferFile(string filepathname, string returnpanel) => false;
+
     public void ShowTaggedPanel(string tag)
     {
         NextPanelTag = tag;
@@ -278,6 +292,7 @@ public partial class MainWindow : Window
     // until the screen is touched.
     private void alarmchecker_Tick(object? sender, EventArgs e)
     {
+        GluonApp.Power.Process();
         var now = DateTime.Now;
         var after = lastalarmcheck < now.AddMinutes(-5) ? now.AddMinutes(-5) : lastalarmcheck;
         lastalarmcheck = now;

@@ -13,6 +13,7 @@ EXPECTED = {
     'GMouseDown': 'MouseEventArgs', 'GMouseUp': 'MouseEventArgs', 'GMouseMove': 'MouseEventArgs',
     'GotFocus': 'RoutedEventArgs', 'PreviewMouseUp': 'System.Windows.Input.MouseButtonEventArgs',
     'KeyUp': 'KeyEventArgs', 'KeyDown': 'KeyEventArgs', 'TextChanged': 'TextChangedEventArgs',
+    'DoubleClick': 'EventArgs', 'PlayStateChange': 'PlayStateChangeEventArgs',
 }
 
 panels = os.path.join(os.path.dirname(__file__), '..', 'src', 'LcarsHome', 'Panels')
