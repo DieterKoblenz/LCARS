@@ -24,7 +24,7 @@ public static class WideLayout
         ["notes"] = (700, 700),
         ["groceries"] = (790, 1200),
         ["addgroceries"] = (700, 700),
-        ["buienradar"] = (972, 972),
+        ["buienradar"] = (282, 282),
         ["treintijden"] = (950, 1250),
         ["mediaplayer"] = (670, 975),
         ["librarybrowser"] = (100, 1160),
@@ -92,6 +92,13 @@ public static class WideLayout
             if (child is LcarsHome.Panels.DisplayKeyboard)
             {
                 // The on-screen keyboard keeps its keys as they are.
+                Canvas.SetLeft(child, left);
+                continue;
+            }
+
+            if (child is DisplayArrow)
+            {
+                // Arrows keep their size.
                 Canvas.SetLeft(child, left);
                 continue;
             }
