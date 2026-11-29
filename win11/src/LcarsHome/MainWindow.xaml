@@ -4,8 +4,11 @@
         Title="LCARS" Background="Black" Width="1280" Height="1024"
         WindowStartupLocation="CenterScreen" UseLayoutRounding="True"
         TextOptions.TextFormattingMode="Display">
-    <!-- The original ran at a fixed 1280×1024; the whole screen is scaled to fit the monitor. -->
-    <Viewbox Stretch="Uniform">
-        <Canvas x:Name="panelhost" Width="1280" Height="1024" Background="Black" ClipToBounds="True" />
-    </Viewbox>
+    <!-- The original ran at a fixed 1280×1024; the whole screen is scaled to fit the monitor.
+         The grid is the window's client area: its shape decides how wide the screens are laid out. -->
+    <Grid x:Name="clientarea" Background="Black">
+        <Viewbox Stretch="Uniform">
+            <Canvas x:Name="panelhost" Width="1280" Height="1024" Background="Black" ClipToBounds="True" />
+        </Viewbox>
+    </Grid>
 </Window>

@@ -70,16 +70,37 @@ public partial class TreintijdenDisplayPanel
             var (list, bytes) = await NsDepartures.FetchAsync(http, KEY, STATION);
             departures = list;
             responsebytes = bytes;
+            lasterror = list.Count == 0 ? "NS sends no trains for station " + STATION.ToUpperInvariant() : null;
 
             // 20 sec delay until next update
             nextupdatedelay = NORMAL_UPDATE_DELAY;
         }
         catch (Exception e)
         {
+            lasterror = ErrorText(e);
             HandleFail("Failed to receive treintijden. " + e.GetType().Name + ": " + e.Message);
         }
         updating = false;
         UpdateComplete();
+    }
+
+    // Why there are no trains, shown on the screen (the original only logged it)
+    private string lasterror;
+
+    private static string ErrorText(Exception e)
+    {
+        var m = e.Message;
+        if (!Configured)
+            return "Set the NS API key and station on the settings screen";
+        if (m.Contains(" 401") || m.Contains(" 403"))
+            return "NS refuses the API key (check it on apiportal.ns.nl, product Ns-App)";
+        if (m.Contains(" 400") || m.Contains(" 404"))
+            return "NS doesn't know station " + STATION.ToUpperInvariant();
+        if (m.Contains(" 429"))
+            return "Too many requests to NS, trying again later";
+        if (e is TaskCanceledException)
+            return "NS doesn't answer (timeout)";
+        return "NS: " + (m.Length > 120 ? m.Substring(0, 120) : m);
     }
 
     // This handles failures
@@ -222,6 +243,18 @@ public partial class TreintijdenDisplayPanel
                         items[i, c].Visible = false;
                     }
                 }
+            }
+
+            // No trains: say why in the first row
+            if (list.Count == 0 && !string.IsNullOrEmpty(lasterror))
+            {
+                items[0, 2].Text = "No train times";
+                items[0, 2].Visible = true;
+                items[0, 5].FontPt = smallfontexample.FontPt;
+                items[0, 5].Text = lasterror;
+                items[0, 5].InvalidateVisual();
+                items[0, 5].StartWarningFlash();
+                items[0, 5].Visible = true;
             }
         }
         catch (Exception e)

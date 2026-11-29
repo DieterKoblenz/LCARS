@@ -207,6 +207,18 @@ public static class GluonApp
         }
     }
 
+    /// <summary>Home, for the rain radar, the rain forecast and the map (Settings: buienradar.name/lat/lon).</summary>
+    public const string DefaultHomeName = "Munstergeleen";
+    public const double DefaultHomeLat = 50.975;
+    public const double DefaultHomeLon = 5.865;
+
+    public static string HomeName => Setting("buienradar.name", DefaultHomeName);
+    public static double HomeLat => Coordinate(Setting("buienradar.lat", ""), DefaultHomeLat);
+    public static double HomeLon => Coordinate(Setting("buienradar.lon", ""), DefaultHomeLon);
+
+    private static double Coordinate(string s, double fallback) =>
+        double.TryParse(s.Trim().Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out var v) ? v : fallback;
+
     public static string Setting(string key, string fallback) =>
         Settings.TryGetValue(key, out var v) && !string.IsNullOrWhiteSpace(v) ? v : fallback;
 
