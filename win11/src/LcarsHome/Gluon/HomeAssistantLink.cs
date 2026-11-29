@@ -86,9 +86,20 @@ public sealed class HomeAssistantLink
 
     public void Start()
     {
+        stopped = false;
         interval.Start();
         _ = RunAsync();
     }
+
+    /// <summary>Stops syncing (the settings changed and a new link takes over).</summary>
+    public void Stop()
+    {
+        stopped = true;
+        interval.Stop();
+        soon.Stop();
+    }
+
+    private bool stopped;
 
     /// <summary>Called after a change here: syncs in a moment (several quick changes go together).</summary>
     public void RequestSync()
@@ -99,6 +110,8 @@ public sealed class HomeAssistantLink
 
     private async Task RunAsync()
     {
+        if (stopped)
+            return;
         SyncResult? result;
         try
         {

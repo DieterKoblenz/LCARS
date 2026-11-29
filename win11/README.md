@@ -37,6 +37,23 @@ a 5:4 or 4:3 monitor it looks exactly like the original.
 | **Map** | OpenStreetMap around home in the browser (new; the button was not in use in the original) |
 | **Bluetooth transfer** | Sends a library file to a phone (OBEX Object Push) |
 | **System failure** | Shown when something goes wrong, with restart buttons |
+| **Settings** (hidden) | Every Settings.cfg setting by page: weather location, rain radar, NS, Home Assistant, media, internet, system and colours |
+
+### Hidden buttons
+
+As in the original, the blue bar on the overview between **Overview** and the clock has hidden buttons:
+
+- its **left end** (right next to Overview) closes the program. The original had this button in its debug builds;
+- its **right end** (right next to the clock) opens the **settings** screen.
+
+On a keyboard: **Ctrl+Shift+X** closes the program, **Ctrl+Shift+S** opens the settings and **Ctrl+Shift+C** opens them
+on the colours (the original's colour dialog).
+
+The settings screen edits everything below with the on-screen keyboard. An empty field means the default. **Save**
+writes the changes to `Settings.cfg` (in `%LOCALAPPDATA%\LcarsHome`; the previous one is kept as `Settings.cfg.bak`),
+keeping comments and anything else in the file, and the screens use the new values at once: the radar moves its
+crosshair and loads again, the train times reload, Home Assistant is coupled again and the colours change. On the
+**Rain Radar** page, **Pick On Radar** shows the radar: touch your home and the crosshair goes there.
 
 New compared with the original: agenda alarms now go off. The overview comes up, the agenda button flashes
 with the appointment and the alarm sound plays until the screen is touched.
@@ -53,7 +70,7 @@ allow it through the firewall.
 
 ### Settings
 
-Add to `Settings.cfg` what you need; everything has a default.
+Everything can be set on the hidden settings screen, or added to `Settings.cfg` by hand; everything has a default.
 
 ```
 // NS train times: a free key from https://apiportal.ns.nl (Ns-App product), your station code and walking time

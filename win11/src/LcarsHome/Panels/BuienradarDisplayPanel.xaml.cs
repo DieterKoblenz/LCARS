@@ -66,12 +66,32 @@ public partial class BuienradarDisplayPanel
         base.SetupColors(c);
     }
 
+    // Designer positions (left, top, width, height) of the crosshair parts, so it can be moved again
+    // when the settings change.
+    private Dictionary<GluonControl, (int left, int top, int width, int height)> crosshairdesign;
+
     // Moves the crosshair and its labels to the configured home location (not in the original,
     // where the location was fixed). Settings.cfg: buienradar.x/y, buienradar.name/lat/lon.
     private void PlaceCrosshair()
     {
-        int dx = LOCATION_X - DEFAULT_X;
-        int dy = LOCATION_Y - DEFAULT_Y;
+        GluonControl[] parts = { panel1, panel2, panel3, displayFrame1, displayArrow1, displayArrow2, displayArrow4, displayLabel3, displayLabel4, displayLabel5 };
+        if (crosshairdesign == null)
+        {
+            crosshairdesign = new();
+            foreach (var c in parts)
+                crosshairdesign[c] = (c.Left, c.Top, c.W, c.H);
+            designname = displayLabel3.Text;
+            designlat = displayLabel4.Text;
+            designlon = displayLabel5.Text;
+        }
+        foreach (var c in parts)
+        {
+            var d = crosshairdesign[c];
+            c.Left = d.left; c.Top = d.top; c.W = d.width; c.H = d.height;
+        }
+
+        int dx = Math.Clamp(LOCATION_X, 0, 499) - DEFAULT_X;
+        int dy = Math.Clamp(LOCATION_Y, 0, 511) - DEFAULT_Y;
         if (dx != 0 || dy != 0)
         {
             // Horizontal line (left and right part) and its arrow
@@ -97,10 +117,41 @@ public partial class BuienradarDisplayPanel
             displayLabel5.Top += dy;
         }
 
-        displayLabel3.Text = GluonApp.Setting("buienradar.name", displayLabel3.Text);
-        displayLabel4.Text = GluonApp.Setting("buienradar.lat", displayLabel4.Text);
-        displayLabel5.Text = GluonApp.Setting("buienradar.lon", displayLabel5.Text);
+        // The wide layout works from the designer positions; give it the moved ones.
+        foreach (var c in parts)
+            WideLayout.Forget(c);
+
+        displayLabel3.Text = GluonApp.Setting("buienradar.name", designname);
+        displayLabel4.Text = FormatCoordinate(GluonApp.Setting("buienradar.lat", ""), "N", "S") ?? designlat;
+        displayLabel5.Text = FormatCoordinate(GluonApp.Setting("buienradar.lon", ""), "E", "W") ?? designlon;
     }
+
+    private string designname, designlat, designlon;
+
+    /// <summary>51.8113 becomes 51°48'40.68" N, like the original labels. Text that isn't a number is shown as it is.</summary>
+    public static string FormatCoordinate(string value, string positive, string negative)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+            return null;
+        if (!double.TryParse(value.Trim().Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out var v))
+            return value;
+        var a = Math.Abs(v);
+        int deg = (int)a;
+        int min = (int)((a - deg) * 60);
+        double sec = ((a - deg) * 60 - min) * 60;
+        return string.Format(CultureInfo.InvariantCulture, "{0}°{1:00}'{2:00.00}\" {3}", deg, min, sec, v < 0 ? negative : positive);
+    }
+
+    /// <summary>Picks up changed settings: moves the crosshair and loads the radar again.</summary>
+    public void ApplySettings()
+    {
+        PlaceCrosshair();
+        GluonApp.MainWindow?.Relayout(this);
+        RefreshList();
+    }
+
+    /// <summary>The newest radar picture (500×512), for picking the home location in the settings.</summary>
+    public BitmapSource LatestImage => images != null && images.Length > 0 ? images[^1] : null;
 
     // This performs a new request
     public void RefreshList()

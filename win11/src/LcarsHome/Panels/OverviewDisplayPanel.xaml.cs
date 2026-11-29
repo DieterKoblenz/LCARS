@@ -90,9 +90,20 @@ public partial class OverviewDisplayPanel
         notesitems[8] = noteitem9;
         notesitems[9] = noteitem10;
 
-#if DEBUG
+        // The hidden exit button: a blank piece of the bar under the clock, left of the date. The
+        // original only showed it in debug builds; this rebuild always has it (as the debug build
+        // did). The settings screen hides the same way in the other end of that bar.
         exitbutton.Visible = true;
-#endif
+        settingsbutton = new DisplayButton
+        {
+            Width = exitbutton.Width, Height = exitbutton.Height, TabIndex = exitbutton.TabIndex,
+            FontName = "Impact", FontPt = 18, ColorNormal = ColorIndex.ControlNormal, ColorText = ColorIndex.ControlNormalText,
+            ScaleFixedWidth = true, ClickSound = "207",
+        };
+        System.Windows.Controls.Canvas.SetLeft(settingsbutton, displayBar18.Width - exitbutton.Width);
+        System.Windows.Controls.Canvas.SetTop(settingsbutton, 0);
+        settingsbutton.Click += settingsbutton_Click;
+        displayBar18.Children.Add(settingsbutton);
 
         // Downloads and Map had no screen in the original; here they open the library browser on the
         // Downloads folder and the browser on a map of home.
@@ -569,10 +580,18 @@ public partial class OverviewDisplayPanel
         GluonApp.MainWindow.ShowTaggedPanel("mediaplayer");
     }
 
-    // For debug only
+    // Hidden: closes the program
     private void exitbutton_Click(object sender, EventArgs e)
     {
         Application.Current.Shutdown();
+    }
+
+    // Hidden: the settings screen
+    private readonly DisplayButton settingsbutton;
+
+    private void settingsbutton_Click(object sender, EventArgs e)
+    {
+        GluonApp.MainWindow.ShowSettings("overview");
     }
 
     // Show net tech panel

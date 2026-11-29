@@ -69,7 +69,19 @@ public partial class App : Application
         if (smokeTest)
             RunSmokeTest(window);
         else
+        {
             remote = WebRemote.Start();
+            GluonApp.SettingsChanged += () =>
+            {
+                // Another port for the web remote: start it again on the new one
+                var port = int.TryParse(GluonApp.Setting("remote.port", "8666"), out var p) ? p : 0;
+                if ((remote?.Port ?? 0) != port)
+                {
+                    remote?.Dispose();
+                    remote = WebRemote.Start();
+                }
+            };
+        }
     }
 
     /// <summary>
@@ -123,6 +135,16 @@ public partial class App : Application
                 window.SaveScreenshot(Path.Combine(folder, tag + ".png"));
             }
             }
+            // The settings screen on two more pages
+            foreach (var page in new[] { "radar", "ns" })
+            {
+                window.ShowTaggedPanel("overview");
+                window.ShowSettings("overview", page);
+                await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+                await Task.Delay(1500);
+                window.SaveScreenshot(Path.Combine("screenshots", "wide", "settings-" + page + ".png"));
+            }
+            window.ShowTaggedPanel("overview");
             window.OverviewPanel.ShowTechPanel(1);
             await Task.Delay(500);
             window.SetFullscreen(true);

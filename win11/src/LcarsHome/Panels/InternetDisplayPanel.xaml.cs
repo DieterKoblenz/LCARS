@@ -40,6 +40,9 @@ public partial class InternetDisplayPanel
     /// The original's links, with the sites that no longer exist replaced. Settings.cfg can set
     /// them: internet.links = "Google=www.google.com; NS=www.ns.nl; ...".
     /// </summary>
+    /// <summary>Picks up changed link settings.</summary>
+    public void ApplySettings() => SetupLinks();
+
     private void SetupLinks()
     {
         var links = new List<(string name, string url)>

@@ -65,6 +65,9 @@ public sealed partial class ColorPalette
 
     public Color this[ColorIndex index] => InDarkMode ? dark[(int)index] : normal[(int)index];
 
+    /// <summary>The colour of the normal (not dark) scheme.</summary>
+    public Color Normal(ColorIndex index) => normal[(int)index];
+
     public SolidColorBrush Brush(ColorIndex index) => InDarkMode ? darkBrushes[(int)index] : normalBrushes[(int)index];
 
     public void SetupNormalScheme() => InDarkMode = false;

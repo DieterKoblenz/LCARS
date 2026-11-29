@@ -62,6 +62,12 @@ public static class WideLayout
         }
     }
 
+    /// <summary>
+    /// For a control that the screen moved itself: its current position becomes its original one
+    /// (call while it is at its 1280-wide position, then lay the screen out again).
+    /// </summary>
+    public static void Forget(FrameworkElement e) => originals.Remove(e);
+
     private static Original OriginalOf(FrameworkElement e) =>
         originals.GetValue(e, el =>
         {
