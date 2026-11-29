@@ -189,6 +189,13 @@ public partial class InternetDisplayPanel
 
     private string pendingaddress;
 
+    /// <summary>Opens an address when the screen shows (the traffic screen's route maps).</summary>
+    public void ShowAddress(string address)
+    {
+        pendingaddress = address;
+        addressbox.Text = pendingaddress;
+    }
+
     // When panel is shown
     public override async void OnShow()
     {

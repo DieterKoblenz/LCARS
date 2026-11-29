@@ -121,8 +121,28 @@ public partial class OverviewDisplayPanel
             GluonApp.MainWindow.ShowTaggedPanel("internet");
         };
 
+        // Traffic is new too: a button between NS and Map, like them, and Map and the bar below it move down.
+        trafficbutton = new DisplayButton
+        {
+            Width = mapbutton.Width, Height = mapbutton.Height, TabIndex = mapbutton.TabIndex, Text = "Traffic",
+            FontName = "Impact", FontPt = 24, TextAlign = ContentAlignment.MiddleRight, TextPadding = new Thickness(5, 5, 25, 5),
+            ColorNormal = ColorIndex.ControlNormal, ColorText = ColorIndex.ControlNormalText,
+            ImageRightTop = InterfaceImage.WindowCurveFlipX, ScaleRightTop = 0.5,
+            ImageRightBottom = InterfaceImage.WindowCurveFlipXY, ScaleRightBottom = 0.5,
+            ScaleFixedWidth = true, ClickSound = "214",
+        };
+        trafficbutton.Left = mapbutton.Left;
+        trafficbutton.Top = mapbutton.Top;
+        int step = nsbutton.Top - radarbutton.Top;
+        mapbutton.Top += step;
+        displayBar25.Top += step;
+        trafficbutton.Click += (_, _) => GluonApp.MainWindow.ShowTaggedPanel("traffic");
+        environmentframe.Children.Add(trafficbutton);
+
         clocktimer_Tick(this, EventArgs.Empty);
     }
+
+    private readonly DisplayButton trafficbutton;
 
     // This adds a tech panel
     private void AddTechPanel(DisplayPanel panel)

@@ -43,6 +43,7 @@ public partial class MainWindow : Window
     public AddGroceriesDisplayPanel AddGroceriesPanel { get; }
     public BuienradarDisplayPanel BuienradarPanel { get; }
     public TreintijdenDisplayPanel TreintijdenPanel { get; }
+    public TrafficDisplayPanel TrafficPanel { get; }
     public MediaPlayerDisplayPanel MediaPlayerPanel { get; }
     public LibraryBrowserDisplayPanel LibraryBrowser { get; }
     public LibrarySearchDisplayPanel LibrarySearch { get; }
@@ -63,6 +64,7 @@ public partial class MainWindow : Window
         AgendaItemPanel = Add(new AgendaItemDisplayPanel(), "agendaitem");
         BuienradarPanel = Add(new BuienradarDisplayPanel(), "buienradar");
         TreintijdenPanel = Add(new TreintijdenDisplayPanel(), "treintijden");
+        TrafficPanel = Add(new TrafficDisplayPanel(), "traffic");
         AccessPanel = Add(new AccessDisplayPanel(), "accessport");
         GroceriesPanel = Add(new GroceriesDisplayPanel(), "groceries");
         AddGroceriesPanel = Add(new AddGroceriesDisplayPanel(), "addgroceries");
@@ -98,6 +100,8 @@ public partial class MainWindow : Window
         // Start stuff up
         TreintijdenPanel.RefreshList();
         BuienradarPanel.RefreshList();
+        if (!GluonApp.SmokeTest)
+            TrafficPanel.RefreshList();
         clientarea.SizeChanged += (_, _) => FitToWindow();
         DpiChanged += (_, _) => FitToWindow();
         Loaded += (_, _) =>
@@ -126,6 +130,7 @@ public partial class MainWindow : Window
         BuienradarPanel.ApplySettings();
         InternetPanel.ApplySettings();
         TreintijdenPanel.RefreshList();
+        TrafficPanel.ApplySettings();
     }
 
     private T Add<T>(T panel, string tag) where T : DisplayPanel
