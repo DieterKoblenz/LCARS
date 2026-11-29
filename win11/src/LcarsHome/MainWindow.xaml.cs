@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Input;
+using System.Windows.Media;
 using LcarsHome.Core.Agenda;
 using LcarsHome.Gluon;
 using LcarsHome.Panels;
@@ -95,10 +96,10 @@ public partial class MainWindow : Window
         PreviewTouchDown += (_, _) => UserActivity();
 
         // Start stuff up
-        if (TreintijdenDisplayPanel.Configured)
-            TreintijdenPanel.RefreshList();
+        TreintijdenPanel.RefreshList();
         BuienradarPanel.RefreshList();
-        SizeChanged += (_, _) => FitToWindow();
+        clientarea.SizeChanged += (_, _) => FitToWindow();
+        DpiChanged += (_, _) => FitToWindow();
         Loaded += (_, _) =>
         {
             ShowTaggedPanel("overview");
@@ -124,8 +125,7 @@ public partial class MainWindow : Window
         SetupColors(GluonApp.Colors);
         BuienradarPanel.ApplySettings();
         InternetPanel.ApplySettings();
-        if (TreintijdenDisplayPanel.Configured)
-            TreintijdenPanel.RefreshList();
+        TreintijdenPanel.RefreshList();
     }
 
     private T Add<T>(T panel, string tag) where T : DisplayPanel
@@ -151,15 +151,28 @@ public partial class MainWindow : Window
     /// </summary>
     private void FitToWindow()
     {
-        if (ActualWidth <= 0 || ActualHeight <= 0 || forcedwidth > 0)
+        if (forcedwidth > 0)
             return;
-        var host = Content as FrameworkElement;
-        double w = host?.ActualWidth > 0 ? host.ActualWidth : ActualWidth;
-        double h = host?.ActualHeight > 0 ? host.ActualHeight : ActualHeight;
-        SetScreenWidth((int)Math.Round(ORIG_RES_HEIGHT * w / h));
+        // The client area, not the Viewbox: a Viewbox is only as big as its scaled content, so its
+        // shape is always 5:4 and the screens never got wider.
+        double w = clientarea.ActualWidth, h = clientarea.ActualHeight;
+        if (w <= 0 || h <= 0)
+            return;
+        int width = (int)Math.Round(ORIG_RES_HEIGHT * w / h);
+        if (Math.Max(ORIG_RES_WIDTH, width) != ScreenWidth)
+            GluonApp.WriteLogLine($"Screen {w:0}×{h:0} (DPI scale {VisualTreeHelper.GetDpi(this).DpiScaleX:0.##}): screens laid out {Math.Max(ORIG_RES_WIDTH, width)} wide.");
+        SetScreenWidth(width);
     }
 
     private int forcedwidth;
+
+    /// <summary>Back to following the window's shape (after the smoke test forced a width).</summary>
+    public void FollowWindow()
+    {
+        forcedwidth = 0;
+        clientarea.UpdateLayout();
+        FitToWindow();
+    }
 
     /// <summary>Lays the screens out for a given width (the smoke test uses this for widescreen screenshots).</summary>
     public void SetScreenWidth(int width, bool force = false)

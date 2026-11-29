@@ -179,8 +179,8 @@ public partial class InternetDisplayPanel
     /// <summary>Opens a map of the home location (the overview's Map button; new).</summary>
     public void ShowMap()
     {
-        var lat = GluonApp.Setting("map.lat", GluonApp.Setting("buienradar.lat", "52.1"));
-        var lon = GluonApp.Setting("map.lon", GluonApp.Setting("buienradar.lon", "5.2"));
+        var lat = GluonApp.Setting("map.lat", GluonApp.HomeLat.ToString(CultureInfo.InvariantCulture));
+        var lon = GluonApp.Setting("map.lon", GluonApp.HomeLon.ToString(CultureInfo.InvariantCulture));
         var zoom = GluonApp.Setting("map.zoom", "15");
         var template = GluonApp.Setting("map.url", "https://www.openstreetmap.org/#map={zoom}/{lat}/{lon}");
         pendingaddress = template.Replace("{zoom}", zoom).Replace("{lat}", lat).Replace("{lon}", lon);

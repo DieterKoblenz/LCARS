@@ -150,6 +150,16 @@ public partial class App : Application
             window.SetFullscreen(true);
             await Task.Delay(300);
             window.SetFullscreen(false);
+
+            // A 16:9 window must give wide screens without forcing it (this broke on a 4K monitor)
+            window.WindowState = WindowState.Normal;
+            window.Width = 1000;
+            window.Height = 560;
+            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+            await Task.Delay(300);
+            window.FollowWindow();
+            if (window.ScreenWidth < 1500)
+                throw new InvalidOperationException($"A 1000×560 window was laid out {window.ScreenWidth} wide.");
             File.WriteAllText("smoke-test.log", "OK");
             Shutdown(0);
         }

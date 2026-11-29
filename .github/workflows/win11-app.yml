@@ -17,23 +17,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: TEMP probe services
-        shell: pwsh
-        continue-on-error: true
-        run: |
-          function Probe($url, $headers = @{}) {
-            try { $r = Invoke-WebRequest -Uri $url -Headers $headers -UseBasicParsing -TimeoutSec 20; Write-Output "PROBE $url -> $($r.StatusCode)"; Write-Output ($r.Content | Out-String).Substring(0, [Math]::Min(1500, ($r.Content | Out-String).Length)) }
-            catch { Write-Output "PROBE $url -> ERROR $($_.Exception.Message)"; if ($_.ErrorDetails) { Write-Output $_.ErrorDetails.Message } }
-          }
-          Probe 'https://gateway.apiportal.ns.nl/reisinformatie-api/api/v2/departures?station=STD&maxJourneys=20' @{ 'Ocp-Apim-Subscription-Key' = 'test' }
-          Probe 'https://gpsgadget.buienradar.nl/data/raintext?lat=50.97&lon=5.86'
-          Probe 'https://cdn-secure.buienalarm.nl/api/3.4/forecast.php?lat=50.97&lon=5.86&region=nl&unit=mm/u'
-          Probe 'https://graphdata.buienradar.nl/2.0/forecast/geo/Rain3Hour?lat=50.97&lon=5.86'
-          foreach ($u in 'https://image.buienradar.nl/2.0/image/single/RadarMapRainNL?height=512&width=500&extension=png&renderBackground=True&renderBranding=False&renderText=True') {
-            try { $b = (Invoke-WebRequest -Uri $u -UseBasicParsing -TimeoutSec 20).Content; Write-Output "BEGIN map.png"; [Convert]::ToBase64String($b); Write-Output "END map.png" } catch { Write-Output "IMG ERROR $($_.Exception.Message)" }
-          }
-          try { $r = Invoke-WebRequest -Uri 'https://image.buienradar.nl/2.0/image/animation/RadarMapRainNL?height=512&width=500&extension=gif&renderBackground=True&renderBranding=False&renderText=False' -UseBasicParsing -TimeoutSec 20; Write-Output "GIF bytes $($r.Content.Length)"; $r.Headers | Out-String } catch { Write-Output "GIF ERROR $($_.Exception.Message)" }
-
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 8.0.x
@@ -60,6 +43,13 @@ jobs:
           if ($p.ExitCode -ne 0) { throw "Smoke test failed with exit code $($p.ExitCode)" }
           Remove-Item publish/smoke-test.log -ErrorAction SilentlyContinue
           Move-Item publish/screenshots screenshots -ErrorAction SilentlyContinue
+
+      - name: TEMP print screenshots
+        shell: pwsh
+        run: |
+          foreach ($f in 'screenshots/buienradar.png','screenshots/treintijden.png','screenshots/wide/settings-radar.png') {
+            if (Test-Path $f) { Write-Output "BEGIN $f"; [Convert]::ToBase64String([IO.File]::ReadAllBytes($f)); Write-Output "END $f" }
+          }
 
       - uses: actions/upload-artifact@v4
         if: always()

@@ -58,11 +58,14 @@ crosshair and loads again, the train times reload, Home Assistant is coupled aga
 New compared with the original: agenda alarms now go off. The overview comes up, the agenda button flashes
 with the appointment and the alarm sound plays until the screen is touched.
 
-Buienradar's old `loop.gif` address no longer exists, so the current Buienradar animation is used. Rain at home
-is checked at the pixel under the crosshair (as in the original). To move the crosshair to your own location, set
-the pixel on the 500×512 radar image in Settings.cfg, for example `buienradar.x = 235;` and `buienradar.y = 338;`.
-`buienradar.name`, `buienradar.lat` and `buienradar.lon` change the place name and coordinates shown beside it,
-and `buienradar.url`, `buienradar.rainurl` and `buienradar.frameminutes` can be set too.
+Buienradar's old `loop.gif` address no longer exists, so the current Buienradar animation is used. The crosshair is
+put on your home, worked out from the home coordinates (Munstergeleen when nothing is set); set the place name,
+latitude and longitude on the settings screen (Weather) or in Settings.cfg (`buienradar.name`, `buienradar.lat`,
+`buienradar.lon`). To put the crosshair on another pixel of the 500×512 radar picture, use **Pick On Radar** on the
+settings screen, or `buienradar.x` and `buienradar.y`. When rain comes and goes at home is taken from Buienradar's
+rain forecast for those coordinates (the next two hours per five minutes); only when that can't be had is the radar
+picture under the crosshair checked, as the original did. `buienradar.url`, `buienradar.rainurl` and
+`buienradar.frameminutes` can be set too.
 
 Everything the original had is there. The web remote (the PHP site in `../Build/Web`) is now built in: open
 `http://<computer>:8666/` on a phone to see what plays and pause, skip or stop it. Windows asks once whether to

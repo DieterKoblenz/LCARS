@@ -29,14 +29,14 @@ public partial class SettingsDisplayPanel
     {
         ["weather"] = ("Weather Location", new Field[]
         {
-            new("buienradar.name", "Place", "Name of your place, shown beside the crosshair on the rain radar.", "Dordrecht"),
-            new("buienradar.lat", "Latitude", "Latitude of your home in degrees, for example 51.0. Shown on the rain radar and used for the map.", "51.811"),
-            new("buienradar.lon", "Longitude", "Longitude of your home in degrees, for example 5.87. Shown on the rain radar and used for the map.", "4.668"),
+            new("buienradar.name", "Place", "Name of your place, shown beside the crosshair on the rain radar.", GluonApp.DefaultHomeName),
+            new("buienradar.lat", "Latitude", "Latitude of your home in degrees, for example 50.975. The rain radar crosshair, the rain forecast and the map use it.", "50.975"),
+            new("buienradar.lon", "Longitude", "Longitude of your home in degrees, for example 5.865. The rain radar crosshair, the rain forecast and the map use it.", "5.865"),
         }),
         ["radar"] = ("Rain Radar", new Field[]
         {
-            new("buienradar.x", "Home X", "Where your home is on the radar picture (500 × 512 pixels), from the left. Easiest: touch Pick On Radar.", "235"),
-            new("buienradar.y", "Home Y", "Where your home is on the radar picture (500 × 512 pixels), from the top. Easiest: touch Pick On Radar.", "338"),
+            new("buienradar.x", "Home X", "Where your home is on the radar picture (500 × 512 pixels), from the left. Empty: worked out from the weather location. Or touch Pick On Radar."),
+            new("buienradar.y", "Home Y", "Where your home is on the radar picture (500 × 512 pixels), from the top. Empty: worked out from the weather location. Or touch Pick On Radar."),
             new("buienradar.frameminutes", "Minutes per frame", "Minutes between the pictures of the radar loop.", "5"),
             new("buienradar.url", "Radar address", "Address of the radar animation (GIF). Empty: Buienradar's current animation."),
             new("buienradar.rainurl", "Rain layer address", "The same animation without the map, to see where it rains. Empty: Buienradar's."),
@@ -341,8 +341,9 @@ public partial class SettingsDisplayPanel
     // The crosshair on the pick radar, at the home location being edited
     private void MoveMarker()
     {
-        int x = int.TryParse(values.GetValueOrDefault("buienradar.x"), out var vx) ? vx : 235;
-        int y = int.TryParse(values.GetValueOrDefault("buienradar.y"), out var vy) ? vy : 338;
+        var (dx, dy) = BuienradarDisplayPanel.Location;
+        int x = int.TryParse(values.GetValueOrDefault("buienradar.x"), out var vx) ? vx : dx;
+        int y = int.TryParse(values.GetValueOrDefault("buienradar.y"), out var vy) ? vy : dy;
         double sx = radarpick.Width / RADAR_W, sy = radarpick.Height / RADAR_H;
         pickh.Width = radarpick.Width;
         pickv.Height = radarpick.Height;

@@ -28,12 +28,22 @@ public partial class BuienradarDisplayPanel
     // Ugly adjustment to match our local clock with the image time
     private const int ADJUST_TIME_MINUTES = -6;
 
-    // Home location in pixel coordinates on the radar image (Settings.cfg: buienradar.x, buienradar.y)
-    // The defaults are the pixel under the crosshair of the original screen.
+    // Home location in pixel coordinates on the radar image (Settings.cfg: buienradar.x, buienradar.y).
+    // Without those it is worked out from the home coordinates (buienradar.lat/lon, Munstergeleen by default).
+    // DEFAULT_X/Y is where the crosshair is drawn on the original screen.
     private const int DEFAULT_X = 235;
     private const int DEFAULT_Y = 338;
-    private static int LOCATION_X => int.TryParse(GluonApp.Setting("buienradar.x", ""), out var v) ? v : DEFAULT_X;
-    private static int LOCATION_Y => int.TryParse(GluonApp.Setting("buienradar.y", ""), out var v) ? v : DEFAULT_Y;
+    public static (int x, int y) Location
+    {
+        get
+        {
+            var (px, py) = RadarProjection.ToPixel(GluonApp.HomeLat, GluonApp.HomeLon);
+            return (int.TryParse(GluonApp.Setting("buienradar.x", ""), out var x) ? x : px,
+                    int.TryParse(GluonApp.Setting("buienradar.y", ""), out var y) ? y : py);
+        }
+    }
+    private static int LOCATION_X => Location.x;
+    private static int LOCATION_Y => Location.y;
     private const int LOCATION_RADIUS = 2;
 
     // Minutes between frames (Settings.cfg: buienradar.frameminutes). The original loop used 10.
@@ -121,9 +131,9 @@ public partial class BuienradarDisplayPanel
         foreach (var c in parts)
             WideLayout.Forget(c);
 
-        displayLabel3.Text = GluonApp.Setting("buienradar.name", designname);
-        displayLabel4.Text = FormatCoordinate(GluonApp.Setting("buienradar.lat", ""), "N", "S") ?? designlat;
-        displayLabel5.Text = FormatCoordinate(GluonApp.Setting("buienradar.lon", ""), "E", "W") ?? designlon;
+        displayLabel3.Text = GluonApp.HomeName;
+        displayLabel4.Text = FormatCoordinate(GluonApp.HomeLat.ToString(CultureInfo.InvariantCulture), "N", "S") ?? designlat;
+        displayLabel5.Text = FormatCoordinate(GluonApp.HomeLon.ToString(CultureInfo.InvariantCulture), "E", "W") ?? designlon;
     }
 
     private string designname, designlat, designlon;
@@ -337,6 +347,37 @@ public partial class BuienradarDisplayPanel
                 failed = true;
                 failmsg = "Failed to update buienradar. Image processing " + e.GetType().Name + ": " + e.Message;
                 newimages = null;
+            }
+
+            // Buienradar's forecast for home tells better than the radar picture when rain comes
+            // and goes (the picture is only checked when the forecast can't be had).
+            try
+            {
+                var forecast = RainForecast.FetchAsync(http, GluonApp.HomeLat, GluonApp.HomeLon, DateTime.Now).GetAwaiter().GetResult();
+                if(forecast.Incoming is DateTime fi)
+                {
+                    incomingtext = fi <= DateTime.Now ? "Now" : fi.Hour + ":" + fi.Minute.ToString("00");
+                    flashincoming = true;
+                }
+                else
+                {
+                    incomingtext = "N / A";
+                    flashincoming = false;
+                }
+                if(forecast.Clear is DateTime fc)
+                {
+                    cleartext = fc.Hour + ":" + fc.Minute.ToString("00");
+                    flashclear = true;
+                }
+                else
+                {
+                    cleartext = "N / A";
+                    flashclear = false;
+                }
+            }
+            catch(Exception e)
+            {
+                GluonApp.WriteLogLine("Buienradar rain forecast not available, using the radar picture: " + e.Message);
             }
 
             if(newimages != null && newimages.Length > 0)
