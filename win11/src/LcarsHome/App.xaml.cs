@@ -106,6 +106,15 @@ public partial class App : Application
                 new(t.AddMinutes(38), t.AddMinutes(38), "Heerlen", "", "", "Stopbus ipv trein", false,
                     [new("Werkzaamheden tussen Sittard en Heerlen", false)]),
             });
+            // Example routes (made-up places): one jam, one free, one without history yet
+            static LcarsHome.Core.Traffic.TravelRoute Route(string name, double min, double km, string roads) =>
+                new("sensor.example_" + name.Replace(' ', '_').ToLowerInvariant(), name, min, km, roads, "52.37,4.89", "52.09,5.12", DateTime.Now.AddMinutes(-2));
+            window.TrafficPanel.ShowExample(new List<LcarsHome.Core.Traffic.TravelReport>
+            {
+                new(Route("To Work", 41.4, 33.5, "S100 - Centrum; A10; A2 - E35"), 27.2),
+                new(Route("Back Home", 12.6, 9.8, "A2 - E35; N201"), 12.1),
+                new(Route("Schiphol", 24.9, 27.0, "A10; A4 - E19"), null),
+            });
             // The original 5:4 screen, then 16:9 widescreen (1820×1024).
             foreach (var (width, folder) in new[] { (1280, "screenshots"), (1820, Path.Combine("screenshots", "wide")) })
             {
@@ -139,7 +148,7 @@ public partial class App : Application
             }
             }
             // The settings screen on two more pages
-            foreach (var page in new[] { "radar", "ns" })
+            foreach (var page in new[] { "radar", "ns", "traffic" })
             {
                 window.ShowTaggedPanel("overview");
                 window.ShowSettings("overview", page);

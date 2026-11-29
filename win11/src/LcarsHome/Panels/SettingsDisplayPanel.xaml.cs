@@ -47,6 +47,18 @@ public partial class SettingsDisplayPanel
             new("ns.station", "Station", "Code of your station, for example STD for Sittard or UT for Utrecht Centraal."),
             new("ns.walk", "Walking minutes", "Minutes it takes to walk to the station, to see which trains you can still make.", "6"),
         }),
+        ["traffic"] = ("Traffic", new Field[]
+        {
+            new("traffic.route1", "Route 1 sensor", "Waze Travel Time sensor in Home Assistant for the first route, for example sensor.travel_time_work. Empty: no route."),
+            new("traffic.name1", "Route 1 name", "Name shown for the first route.", TrafficDisplayPanel.DefaultName(1)),
+            new("traffic.route2", "Route 2 sensor", "Waze Travel Time sensor for the second route, for example one from where you are back home. Empty: no route."),
+            new("traffic.name2", "Route 2 name", "Name shown for the second route.", TrafficDisplayPanel.DefaultName(2)),
+            new("traffic.route3", "Route 3 sensor", "Waze Travel Time sensor for a third route. Empty: no route."),
+            new("traffic.name3", "Route 3 name", "Name shown for the third route. Empty: the sensor's name."),
+            new("traffic.route4", "Route 4 sensor", "Waze Travel Time sensor for a fourth route. Empty: no route."),
+            new("traffic.name4", "Route 4 name", "Name shown for the fourth route. Empty: the sensor's name."),
+            new("traffic.jamminutes", "Jam minutes", "Minutes slower than normal (and at least a fifth slower) that count as a traffic jam. Normal is the usual travel time of the last week.", "5"),
+        }),
         ["homeassistant"] = ("Home Assistant", new Field[]
         {
             new("homeassistant.url", "Address", "Address of Home Assistant, for example http://homeassistant.local:8123. Empty: no coupling."),
@@ -84,7 +96,7 @@ public partial class SettingsDisplayPanel
             new Field("colors." + (int)c, SplitName(c.ToString()), "Colour as #RRGGBB. Default: " + Hex(ColorPalette.Defaults[c]) + ".", Hex(ColorPalette.Defaults[c]))).ToArray()),
     };
 
-    private static readonly string[] PageOrder = ["weather", "radar", "ns", "homeassistant", "media", "internet", "system", "colours"];
+    private static readonly string[] PageOrder = ["weather", "radar", "ns", "traffic", "homeassistant", "media", "internet", "system", "colours"];
 
     private readonly DisplayLabel[] rowlabels = new DisplayLabel[NUM_ROWS];
     private readonly DisplayBar[] rowbars = new DisplayBar[NUM_ROWS];
@@ -210,7 +222,7 @@ public partial class SettingsDisplayPanel
         selectedrow = -1;
         picking = false;
         titlelabel.Text = "SETTINGS  •  " + Pages[name].title.ToUpperInvariant();
-        foreach (var b in new[] { weatherbutton, radarbutton, nsbutton, habutton, mediabutton, internetbutton, systembutton, coloursbutton })
+        foreach (var b in new[] { weatherbutton, radarbutton, nsbutton, trafficbutton, habutton, mediabutton, internetbutton, systembutton, coloursbutton })
         {
             b.ColorNormal = (string)b.Tag == name ? ColorIndex.ControlColor2 : ColorIndex.ControlNormal;
             b.SetupColors(GluonApp.Colors);

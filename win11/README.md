@@ -34,10 +34,11 @@ a 5:4 or 4:3 monitor it looks exactly like the original.
 | **Playlists** | Open, save, rename and delete `.m3u` playlists |
 | **Internet** | Web browser (Edge WebView2) with the links, the on-screen keyboard, scrolling and a YouTube video on the second screen |
 | **Downloads** | The library browser on the Downloads folder (new; the button was not in use in the original) |
+| **Traffic** | Travel time, distance, arrival time and traffic jams for up to four routes, from Home Assistant's Waze Travel Time sensors. A route is a jam when it is well slower than normal (the usual time of the last week, from the sensor's history). Touch a route to see it on the map (new) |
 | **Map** | OpenStreetMap around home in the browser (new; the button was not in use in the original) |
 | **Bluetooth transfer** | Sends a library file to a phone (OBEX Object Push) |
 | **System failure** | Shown when something goes wrong, with restart buttons |
-| **Settings** (hidden) | Every Settings.cfg setting by page: weather location, rain radar, NS, Home Assistant, media, internet, system and colours |
+| **Settings** (hidden) | Every Settings.cfg setting by page: weather location, rain radar, NS, traffic, Home Assistant, media, internet, system and colours |
 
 ### Hidden buttons
 
@@ -80,6 +81,14 @@ Everything can be set on the hidden settings screen, or added to `Settings.cfg` 
 ns.key = "<subscription key>";
 ns.station = "STD";
 ns.walk = 10;
+
+// Traffic: Waze Travel Time sensors in Home Assistant (needs homeassistant.url and .token), names, and
+// how many minutes slower than normal count as a traffic jam
+traffic.route1 = "sensor.travel_time_work";
+traffic.name1 = "To Work";
+traffic.route2 = "sensor.travel_time_home";
+traffic.name2 = "Back Home";
+traffic.jamminutes = 5;
 
 // Media: where the library, the playlists and the background videos for music are
 libraryroot = "D:\Media";

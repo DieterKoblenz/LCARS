@@ -47,6 +47,26 @@ public sealed class HaClient : IHaClient, IDisposable
         return JsonNode.Parse(body);
     }
 
+    /// <summary>An entity's state and attributes (/api/states/&lt;id&gt;), or null when Home Assistant doesn't know it.</summary>
+    public async Task<JsonNode?> GetStateAsync(string entityId, CancellationToken ct = default)
+    {
+        var path = "api/states/" + Uri.EscapeDataString(entityId);
+        using var resp = await http.GetAsync(path, ct).ConfigureAwait(false);
+        if (resp.StatusCode == System.Net.HttpStatusCode.NotFound)
+            return null;
+        var body = await resp.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
+        if (!resp.IsSuccessStatusCode)
+            throw new HaException($"Home Assistant answered {(int)resp.StatusCode} for api/states: {body}");
+        return JsonNode.Parse(body);
+    }
+
+    /// <summary>An entity's states between two times (/api/history/period); the first record has the attributes.</summary>
+    public Task<JsonNode?> GetHistoryAsync(string entityId, DateTime from, DateTime to, CancellationToken ct = default)
+    {
+        static string Utc(DateTime t) => Uri.EscapeDataString(t.ToUniversalTime().ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture));
+        return GetJsonAsync($"api/history/period/{Utc(from)}?filter_entity_id={Uri.EscapeDataString(entityId)}&end_time={Utc(to)}&minimal_response", ct);
+    }
+
     public async Task<HaFeatures> GetFeaturesAsync(string entityId, CancellationToken ct = default)
     {
         var state = await GetJsonAsync("api/states/" + Uri.EscapeDataString(entityId), ct).ConfigureAwait(false);
