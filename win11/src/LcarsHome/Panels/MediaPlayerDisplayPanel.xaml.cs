@@ -20,6 +20,9 @@ public partial class MediaPlayerDisplayPanel
     private bool onscreen = false;
     private bool stopintended = false;
     private bool stopeventblocker = false;
+    // Files in a row that could not be played: when the whole playlist fails, stop instead of
+    // trying them again and again (not in the original).
+    private int failedinarow = 0;
     private Random rnd = new Random();
     private int currentmediapos = 0;
     private int medialength = 0;
@@ -555,11 +558,25 @@ public partial class MediaPlayerDisplayPanel
         if ((e.newState == (int)WMPPlayState.wmppsStopped) && !stopintended && !stopeventblocker && isplaying && !onscreen)
         {
             stopeventblocker = true;
+            if (player.Failed)
+            {
+                failedinarow++;
+                if (failedinarow >= Math.Max(1, playlist.Count))
+                {
+                    var title = itemtitle.Text;
+                    failedinarow = 0;
+                    stopbutton_Click(null, EventArgs.Empty);
+                    itemtitle.Text = "Unable to play: " + title;
+                    return;
+                }
+            }
             MediaEnded();
         }
         else if (e.newState == (int)WMPPlayState.wmppsPlaying || e.newState == (int)WMPPlayState.wmppsTransitioning)
         {
             stopeventblocker = false;
+            if (e.newState == (int)WMPPlayState.wmppsPlaying)
+                failedinarow = 0;
         }
     }
 

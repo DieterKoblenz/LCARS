@@ -147,6 +147,8 @@ public sealed class ScreenDisplay
     public void ShowNothing()
     {
         Stop();
+        player?.Dispose();
+        muxplayer?.Dispose();
         player = null;
         muxplayer = null;
         window?.Close();

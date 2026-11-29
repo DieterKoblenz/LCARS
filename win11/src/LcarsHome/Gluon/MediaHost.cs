@@ -25,12 +25,14 @@ public sealed class PlayStateChangeEventArgs(int newState) : EventArgs
 
 /// <summary>
 /// Stands in for the original's embedded Windows Media Player (AxWindowsMediaPlayer): the same
-/// small API the panels use (URL, Ctlcontrols, currentMedia, settings, playState), on WPF's
-/// MediaElement. Shows .srt subtitles next to the file, which the original did through a plugin.
+/// small API the panels use (URL, Ctlcontrols, currentMedia, settings, playState), on the Windows
+/// media player (Windows.Media.Playback), which plays what Windows has codecs for, WebM included
+/// (WPF's MediaElement can't open WebM). Shows .srt subtitles next to the file, which the original
+/// did through a plugin.
 /// </summary>
-public sealed class MediaHost : Canvas, IVisibleInfo
+public sealed class MediaHost : Canvas, IVisibleInfo, IDisposable
 {
-    private readonly MediaElement media = new() { LoadedBehavior = MediaState.Manual, UnloadedBehavior = MediaState.Manual, Stretch = Stretch.Uniform };
+    private readonly Image video = new() { Stretch = Stretch.Uniform };
     private readonly TextBlock subtitle = new()
     {
         Foreground = Brushes.White, FontFamily = new FontFamily("Arial"), FontSize = 26, TextAlignment = TextAlignment.Center,
@@ -38,44 +40,101 @@ public sealed class MediaHost : Canvas, IVisibleInfo
     };
     private readonly GTimer subtitletimer = new(200);
     private List<(TimeSpan from, TimeSpan to, string text)> subtitles = new();
+    private Windows.Media.Playback.MediaPlayer? mediaPlayer;
+    private VideoFrameCopier? frames;
+    private bool opened, unavailable;
     private double? pendingPosition;
+    private double volume = 1;
+    private int generation;
     private string url = "";
 
     public MediaHost()
     {
         Background = Brushes.Black;
         ClipToBounds = true;
-        Children.Add(media);
+        Children.Add(video);
         Children.Add(subtitle);
         Ctlcontrols = new ControlsApi(this);
         currentMedia = new MediaApi(this);
         settings = new SettingsApi(this);
-        media.MediaOpened += (_, _) =>
-        {
-            if (pendingPosition is double p)
-                media.Position = TimeSpan.FromSeconds(p);
-            pendingPosition = null;
-            if (playState == WMPPlayState.wmppsTransitioning)
-                SetState(WMPPlayState.wmppsPlaying);
-        };
-        media.MediaEnded += (_, _) =>
-        {
-            if (--playsLeft > 0)
-            {
-                media.Position = TimeSpan.Zero;
-                media.Play();
-                return;
-            }
-            SetState(WMPPlayState.wmppsMediaEnded);
-            SetState(WMPPlayState.wmppsStopped);
-        };
-        media.MediaFailed += (_, e) =>
-        {
-            GluonApp.WriteLogLine($"Media player could not play {url}: {e.ErrorException?.Message}");
-            SetState(WMPPlayState.wmppsStopped);
-        };
         SizeChanged += (_, _) => Layout();
         subtitletimer.Tick += (_, _) => UpdateSubtitle();
+    }
+
+    /// <summary>True when the last file could not be played.</summary>
+    public bool Failed { get; private set; }
+
+    /// <summary>The Windows media player, made the first time something plays.</summary>
+    private Windows.Media.Playback.MediaPlayer? Player
+    {
+        get
+        {
+            if (mediaPlayer != null || unavailable)
+                return mediaPlayer;
+            try
+            {
+                var p = new Windows.Media.Playback.MediaPlayer
+                {
+                    AutoPlay = false,
+                    IsVideoFrameServerEnabled = true,
+                    Volume = volume,
+                };
+                p.CommandManager.IsEnabled = false; // not on the media keys / Windows media overlay
+                frames = new VideoFrameCopier(Dispatcher, img => video.Source = img);
+                p.VideoFrameAvailable += (s, _) => frames?.FrameAvailable(s);
+                // The player's events come on other threads; each carries the file it was for.
+                p.MediaOpened += (_, _) => { var g = generation; Dispatcher.BeginInvoke(() => OnOpened(g)); };
+                p.MediaEnded += (_, _) => { var g = generation; Dispatcher.BeginInvoke(() => OnEnded(g)); };
+                p.MediaFailed += (_, e) =>
+                {
+                    var g = generation;
+                    var msg = e.ErrorMessage is { Length: > 0 } m ? m : e.Error.ToString();
+                    Dispatcher.BeginInvoke(() => OnFailed(g, msg));
+                };
+                mediaPlayer = p;
+            }
+            catch (Exception e)
+            {
+                unavailable = true;
+                GluonApp.WriteLogLine("The Windows media player is not available: " + e.Message);
+            }
+            return mediaPlayer;
+        }
+    }
+
+    private void OnOpened(int g)
+    {
+        if (g != generation || mediaPlayer == null)
+            return;
+        opened = true;
+        if (pendingPosition is double p)
+            mediaPlayer.PlaybackSession.Position = TimeSpan.FromSeconds(p);
+        pendingPosition = null;
+        if (playState == WMPPlayState.wmppsTransitioning)
+            SetState(WMPPlayState.wmppsPlaying);
+    }
+
+    private void OnEnded(int g)
+    {
+        if (g != generation || mediaPlayer == null)
+            return;
+        if (--playsLeft > 0)
+        {
+            mediaPlayer.PlaybackSession.Position = TimeSpan.Zero;
+            mediaPlayer.Play();
+            return;
+        }
+        SetState(WMPPlayState.wmppsMediaEnded);
+        SetState(WMPPlayState.wmppsStopped);
+    }
+
+    private void OnFailed(int g, string message)
+    {
+        if (g != generation)
+            return;
+        GluonApp.WriteLogLine($"Media player could not play {url}: {message}");
+        Failed = true;
+        SetState(WMPPlayState.wmppsStopped);
     }
 
     public int TabIndex { get; set; }
@@ -92,7 +151,7 @@ public sealed class MediaHost : Canvas, IVisibleInfo
 
     // Properties the original set once; kept so the ported code reads the same.
     public string uiMode { get; set; } = "none";
-    public bool stretchToFit { get => media.Stretch != Stretch.None; set => media.Stretch = value ? Stretch.Uniform : Stretch.None; }
+    public bool stretchToFit { get => video.Stretch != Stretch.None; set => video.Stretch = value ? Stretch.Uniform : Stretch.None; }
     public bool Ctlenabled { get; set; }
     public bool enableContextMenu { get; set; }
     public bool windowlessVideo { get; set; }
@@ -120,22 +179,50 @@ public sealed class MediaHost : Canvas, IVisibleInfo
                 close();
                 return;
             }
-            media.Source = new Uri(Path.GetFullPath(url));
+            generation++;
+            opened = false;
+            Failed = false;
+            frames?.Clear();
+            var p = Player;
+            if (p == null)
+            {
+                Failed = true;
+                SetState(WMPPlayState.wmppsStopped);
+                return;
+            }
+            p.Source = Windows.Media.Core.MediaSource.CreateFromUri(new Uri(Path.GetFullPath(url)));
             SetState(WMPPlayState.wmppsTransitioning);
-            media.Play();
+            p.Play();
         }
     }
 
     public void close()
     {
-        media.Stop();
-        media.Close();
-        media.Source = null;
+        generation++;
+        opened = false;
+        pendingPosition = null;
+        if (mediaPlayer != null)
+        {
+            mediaPlayer.Pause();
+            mediaPlayer.Source = null;
+        }
+        frames?.Clear();
         subtitles.Clear();
         subtitle.Text = "";
         subtitletimer.Stop();
         playState = WMPPlayState.wmppsUndefined;
     }
+
+    public void Dispose()
+    {
+        close();
+        mediaPlayer?.Dispose();
+        mediaPlayer = null;
+        frames?.Dispose();
+        frames = null;
+    }
+
+    private TimeSpan Position => mediaPlayer?.PlaybackSession.Position ?? TimeSpan.Zero;
 
     private void SetState(WMPPlayState s)
     {
@@ -145,8 +232,8 @@ public sealed class MediaHost : Canvas, IVisibleInfo
 
     private void Layout()
     {
-        media.Width = ActualWidth;
-        media.Height = ActualHeight;
+        video.Width = ActualWidth;
+        video.Height = ActualHeight;
         subtitle.Width = ActualWidth * 0.9;
         SetLeft(subtitle, ActualWidth * 0.05);
         subtitle.FontSize = Math.Max(14, ActualHeight / 18);
@@ -195,7 +282,7 @@ public sealed class MediaHost : Canvas, IVisibleInfo
 
     private void UpdateSubtitle()
     {
-        var pos = media.Position;
+        var pos = Position;
         var s = subtitles.FirstOrDefault(x => pos >= x.from && pos <= x.to).text ?? "";
         if (s != subtitle.Text)
         {
@@ -210,29 +297,37 @@ public sealed class MediaHost : Canvas, IVisibleInfo
     {
         public void play()
         {
-            h.media.Play();
-            h.SetState(h.media.NaturalDuration.HasTimeSpan || h.media.Source == null ? WMPPlayState.wmppsPlaying : WMPPlayState.wmppsTransitioning);
+            // A file that failed stays stopped (the panel already moved on)
+            if (h.Failed || h.mediaPlayer == null)
+                return;
+            h.mediaPlayer.Play();
+            h.SetState(h.opened || h.mediaPlayer.Source == null ? WMPPlayState.wmppsPlaying : WMPPlayState.wmppsTransitioning);
         }
 
         public void pause()
         {
-            h.media.Pause();
+            h.mediaPlayer?.Pause();
             h.SetState(WMPPlayState.wmppsPaused);
         }
 
         public void stop()
         {
-            h.media.Stop();
+            if (h.mediaPlayer != null)
+            {
+                h.mediaPlayer.Pause();
+                if (h.opened)
+                    h.mediaPlayer.PlaybackSession.Position = TimeSpan.Zero;
+            }
             h.SetState(WMPPlayState.wmppsStopped);
         }
 
         public double currentPosition
         {
-            get => h.pendingPosition ?? h.media.Position.TotalSeconds;
+            get => h.pendingPosition ?? h.Position.TotalSeconds;
             set
             {
-                if (h.media.NaturalDuration.HasTimeSpan)
-                    h.media.Position = TimeSpan.FromSeconds(value);
+                if (h.opened && h.mediaPlayer != null)
+                    h.mediaPlayer.PlaybackSession.Position = TimeSpan.FromSeconds(value);
                 else
                     h.pendingPosition = value;
             }
@@ -241,15 +336,20 @@ public sealed class MediaHost : Canvas, IVisibleInfo
 
     public sealed class MediaApi(MediaHost h)
     {
-        public double duration => h.media.NaturalDuration.HasTimeSpan ? h.media.NaturalDuration.TimeSpan.TotalSeconds : 0;
+        public double duration => h.opened && h.mediaPlayer != null ? h.mediaPlayer.PlaybackSession.NaturalDuration.TotalSeconds : 0;
     }
 
     public sealed class SettingsApi(MediaHost h)
     {
         public int volume
         {
-            get => (int)Math.Round(h.media.Volume * 100);
-            set => h.media.Volume = Math.Clamp(value, 0, 100) / 100.0;
+            get => (int)Math.Round(h.volume * 100);
+            set
+            {
+                h.volume = Math.Clamp(value, 0, 100) / 100.0;
+                if (h.mediaPlayer != null)
+                    h.mediaPlayer.Volume = h.volume;
+            }
         }
 
         public bool enableErrorDialogs { get; set; }
