@@ -65,17 +65,12 @@ public static class GluonApp
         Notes = new NotesManager(NotesRepo);
         Groceries = new GroceriesManager(GroceriesRepo);
 
-        // Settings.cfg next to the exe, then in the settings folder (the later one wins).
-        var cfgFiles = new[]
-        {
-            Path.Combine(AppContext.BaseDirectory, "Settings.cfg"),
-            Path.Combine(SettingsPath, "Settings.cfg"),
-        };
-        Colors = ColorPalette.Load(cfgFiles);
-        Settings = SettingsFile.LoadValues(cfgFiles);
+        Colors = ColorPalette.Load(SettingsFiles);
+        Settings = SettingsFile.LoadValues(SettingsFiles);
         Sounds = new Sounds();
         if (coupleHomeAssistant)
             HomeAssistant = HomeAssistantLink.FromSettings(Settings, Database);
+        coupleHA = coupleHomeAssistant;
 
         warningFlasher = new GTimer(400);
         warningFlasher.Tick += (_, _) => { WarningFlashState = !WarningFlashState; FlashWarning?.Invoke(); };
@@ -118,6 +113,97 @@ public static class GluonApp
             var p = Setting("downloadspath", Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads"));
             try { Directory.CreateDirectory(p); } catch (IOException) { } catch (UnauthorizedAccessException) { }
             return Path.TrimEndingDirectorySeparator(Path.GetFullPath(p));
+        }
+    }
+
+    /// <summary>Settings.cfg next to the exe, then in the settings folder (the later one wins).</summary>
+    public static string[] SettingsFiles =>
+    [
+        Path.Combine(AppContext.BaseDirectory, "Settings.cfg"),
+        Path.Combine(SettingsPath, "Settings.cfg"),
+    ];
+
+    /// <summary>
+    /// The Settings.cfg the settings screen writes: the one in the settings folder, or the one next to
+    /// the exe when only that one exists and can be written.
+    /// </summary>
+    public static string SettingsSaveFile
+    {
+        get
+        {
+            var files = SettingsFiles;
+            if (!File.Exists(files[1]) && File.Exists(files[0]) && CanWrite(files[0]))
+                return files[0];
+            return files[1];
+        }
+    }
+
+    private static bool coupleHA;
+
+    /// <summary>Raised after the settings screen saved new settings (and they were loaded again).</summary>
+    public static event VoidEventHandler? SettingsChanged;
+
+    /// <summary>
+    /// Writes the settings screen's values to Settings.cfg (only those that changed; an empty value
+    /// means "use the default") and the colours when given, then loads everything again.
+    /// </summary>
+    public static void SaveSettings(IReadOnlyDictionary<string, string> values, IReadOnlyDictionary<int, int>? colors)
+    {
+        var target = SettingsSaveFile;
+        var text = File.Exists(target) ? File.ReadAllText(target) : "";
+        var others = SettingsFiles.Where(f => !string.Equals(f, target, StringComparison.OrdinalIgnoreCase) && File.Exists(f))
+            .SelectMany(f => SettingsFile.LoadValues([f])).ToDictionary(kv => kv.Key, kv => kv.Value, StringComparer.OrdinalIgnoreCase);
+        var changes = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase);
+        foreach (var (key, raw) in values)
+        {
+            var value = raw.Trim();
+            var current = Settings.TryGetValue(key, out var c) ? c.Trim() : "";
+            if (value == current)
+                continue;
+            // An empty value goes back to the default, unless the other Settings.cfg would then win.
+            changes[key] = value.Length > 0 ? value : others.TryGetValue(key, out var o) && o.Trim().Length > 0 ? "" : null;
+        }
+        if (changes.Count == 0 && colors == null)
+            return;
+
+        Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+        if (File.Exists(target))
+            File.Copy(target, target + ".bak", overwrite: true);
+        File.WriteAllText(target, LcarsHome.Core.Settings.SettingsCfg.Update(text, changes, colors));
+        WriteLogLine($"Settings saved to {target}: {string.Join(", ", changes.Keys.Concat(colors != null ? ["colors"] : Array.Empty<string>()))}");
+        ReloadSettings();
+    }
+
+    /// <summary>Loads Settings.cfg again and tells the screens (and Home Assistant) about it.</summary>
+    public static void ReloadSettings()
+    {
+        var old = Settings;
+        Colors = ColorPalette.Load(SettingsFiles);
+        Settings = SettingsFile.LoadValues(SettingsFiles);
+
+        // Couple Home Assistant again when its settings changed
+        bool haChanged = old.Keys.Concat(Settings.Keys)
+            .Where(k => k.StartsWith("homeassistant.", StringComparison.OrdinalIgnoreCase))
+            .Any(k => (old.TryGetValue(k, out var a) ? a : "") != (Settings.TryGetValue(k, out var b) ? b : ""));
+        if (haChanged && coupleHA)
+        {
+            HomeAssistant?.Stop();
+            HomeAssistant = HomeAssistantLink.FromSettings(Settings, Database);
+            HomeAssistant?.Start();
+        }
+        SettingsChanged?.Invoke();
+    }
+
+    private static bool CanWrite(string file)
+    {
+        try
+        {
+            using var _ = File.Open(file, FileMode.Open, FileAccess.ReadWrite, FileShare.ReadWrite);
+            return true;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            return false;
         }
     }
 

@@ -48,6 +48,7 @@ public partial class MainWindow : Window
     public PlaylistsDisplayPanel PlaylistsPanel { get; }
     public InternetDisplayPanel InternetPanel { get; }
     public ObexTransferDisplayPanel ObexTransferPanel { get; }
+    public SettingsDisplayPanel SettingsPanel { get; }
 
     public MainWindow()
     {
@@ -72,6 +73,7 @@ public partial class MainWindow : Window
         PlaylistsPanel = Add(new PlaylistsDisplayPanel(), "playlists");
         InternetPanel = Add(new InternetDisplayPanel(), "internet");
         ObexTransferPanel = Add(new ObexTransferDisplayPanel(), "transferobex");
+        SettingsPanel = Add(new SettingsDisplayPanel(), "settings");
 
         // Exchange some references
         AgendaPanel.DayEditor = AgendaDayPanel;
@@ -87,6 +89,7 @@ public partial class MainWindow : Window
         alarmchecker.Tick += alarmchecker_Tick;
         alarmchecker.Start();
 
+        GluonApp.SettingsChanged += SettingsChanged;
         PreviewKeyDown += MainWindow_KeyDown;
         PreviewMouseDown += (_, _) => UserActivity();
         PreviewTouchDown += (_, _) => UserActivity();
@@ -113,6 +116,16 @@ public partial class MainWindow : Window
             if (p.Visible && p is IHomeAssistantRefresh r)
                 r.RefreshFromHomeAssistant();
         }
+    }
+
+    /// <summary>The settings screen saved new settings: the screens that use them pick them up.</summary>
+    private void SettingsChanged()
+    {
+        SetupColors(GluonApp.Colors);
+        BuienradarPanel.ApplySettings();
+        InternetPanel.ApplySettings();
+        if (TreintijdenDisplayPanel.Configured)
+            TreintijdenPanel.RefreshList();
     }
 
     private T Add<T>(T panel, string tag) where T : DisplayPanel
@@ -164,6 +177,9 @@ public partial class MainWindow : Window
             WideLayout.Apply(p, p.PanelTag, width - ORIG_RES_WIDTH);
         }
     }
+
+    /// <summary>Lays one screen out again for the current width (after it moved controls itself).</summary>
+    public void Relayout(DisplayPanel p) => WideLayout.Apply(p, p.PanelTag, ScreenWidth - ORIG_RES_WIDTH);
 
     /// <summary>All panel tags, for the smoke test.</summary>
     public IEnumerable<string> PanelTags => panels.Select(p => p.PanelTag);
@@ -262,6 +278,16 @@ public partial class MainWindow : Window
         if (disablecounter < 0) disablecounter = 0;
         if (disablecounter == 0)
             screensaver.Start();
+    }
+
+    /// <summary>Opens the (hidden) settings screen; Back returns to the given screen.</summary>
+    public void ShowSettings(string returnpanel, string? page = null)
+    {
+        if (CurrentPanelTag == "settings")
+            return;
+        SettingsPanel.ReturnPanel = string.IsNullOrEmpty(returnpanel) ? "overview" : returnpanel;
+        SettingsPanel.Load(page);
+        ShowTaggedPanel("settings");
     }
 
     /// <summary>Shows the error panel, as the original did when something failed.</summary>
@@ -395,6 +421,12 @@ public partial class MainWindow : Window
         if (e.Key == Key.X && mods == (ModifierKeys.Control | ModifierKeys.Shift))
         {
             Application.Current.Shutdown();
+            e.Handled = true;
+        }
+        // CTRL+SHIFT+S opens the settings; CTRL+SHIFT+C opens them on the colours (the original's colour dialog)
+        else if ((e.Key == Key.S || e.Key == Key.C) && mods == (ModifierKeys.Control | ModifierKeys.Shift))
+        {
+            ShowSettings(CurrentPanelTag, e.Key == Key.C ? "colours" : null);
             e.Handled = true;
         }
         else if (e.Key == Key.F11)
