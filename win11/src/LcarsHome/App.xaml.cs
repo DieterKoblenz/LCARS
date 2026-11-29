@@ -102,6 +102,9 @@ public partial class App : Application
                     [new("Rijdt niet verder dan Weert", true)]),
                 new(t.AddMinutes(24), t.AddMinutes(24), "Maastricht", "4", "4", "Sprinter", true, []),
                 new(t.AddMinutes(34), t.AddMinutes(34), "Alkmaar", "3b", "3b", "Intercity", false, []),
+                new(t.AddMinutes(36), t.AddMinutes(36), "Heerlen", "", "", "Snelbus ipv trein", false, []),
+                new(t.AddMinutes(38), t.AddMinutes(38), "Heerlen", "", "", "Stopbus ipv trein", false,
+                    [new("Werkzaamheden tussen Sittard en Heerlen", false)]),
             });
             // The original 5:4 screen, then 16:9 widescreen (1820×1024).
             foreach (var (width, folder) in new[] { (1280, "screenshots"), (1820, Path.Combine("screenshots", "wide")) })

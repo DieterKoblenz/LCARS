@@ -25,7 +25,7 @@ public static class WideLayout
         ["groceries"] = (790, 1200),
         ["addgroceries"] = (700, 700),
         ["buienradar"] = (930, 930),
-        ["treintijden"] = (250, 610),
+        ["treintijden"] = (950, 1250),
         ["mediaplayer"] = (670, 975),
         ["librarybrowser"] = (100, 1160),
         ["searchlibrary"] = (860, 1000),
