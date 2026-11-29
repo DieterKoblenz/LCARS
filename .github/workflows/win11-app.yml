@@ -44,14 +44,6 @@ jobs:
           Remove-Item publish/smoke-test.log -ErrorAction SilentlyContinue
           Move-Item publish/screenshots screenshots -ErrorAction SilentlyContinue
 
-      - name: TEMP print traffic screenshots
-        if: always()
-        shell: pwsh
-        run: |
-          foreach ($f in 'screenshots/traffic.png','screenshots/wide/traffic.png','screenshots/wide/settings-traffic.png') {
-            if (Test-Path $f) { Write-Output "BEGIN $f"; [Convert]::ToBase64String([IO.File]::ReadAllBytes($f)); Write-Output "END $f" }
-          }
-
       - uses: actions/upload-artifact@v4
         if: always()
         with:
