@@ -17,13 +17,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: TEMP radar images
-        shell: pwsh
-        continue-on-error: true
-        run: |
-          $u = 'https://image.buienradar.nl/2.0/image/animation/RadarMapRainNL?height=512&width=500&extension=gif&renderBackground=True&renderBranding=False&renderText=True'
-          $b = (Invoke-WebRequest -Uri $u -UseBasicParsing -TimeoutSec 30).Content; Write-Output "BEGIN anim-text.gif"; [Convert]::ToBase64String($b); Write-Output "END anim-text.gif"
-
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 8.0.x
@@ -54,7 +47,7 @@ jobs:
       - name: TEMP print screenshots
         shell: pwsh
         run: |
-          foreach ($f in 'screenshots/treintijden.png','screenshots/wide/treintijden.png') {
+          foreach ($f in 'screenshots/wide/buienradar.png') {
             if (Test-Path $f) { Write-Output "BEGIN $f"; [Convert]::ToBase64String([IO.File]::ReadAllBytes($f)); Write-Output "END $f" }
           }
 
