@@ -102,6 +102,9 @@ public partial class App : Application
                     [new("Rijdt niet verder dan Weert", true)]),
                 new(t.AddMinutes(24), t.AddMinutes(24), "Maastricht", "4", "4", "Sprinter", true, []),
                 new(t.AddMinutes(34), t.AddMinutes(34), "Alkmaar", "3b", "3b", "Intercity", false, []),
+                new(t.AddMinutes(36), t.AddMinutes(36), "Heerlen", "", "", "Snelbus ipv trein", false, []),
+                new(t.AddMinutes(38), t.AddMinutes(38), "Heerlen", "", "", "Stopbus ipv trein", false,
+                    [new("Werkzaamheden tussen Sittard en Heerlen", false)]),
             });
             // Example routes (made-up places): one jam, one free, one without history yet
             static LcarsHome.Core.Traffic.TravelRoute Route(string name, double min, double km, string roads) =>

@@ -84,6 +84,13 @@ public partial class TreintijdenDisplayPanel
         UpdateComplete();
     }
 
+    /// <summary>NS calls buses that replace a train "Snelbus ipv trein", "Stopbus ipv trein", "Bus ipv trein"...</summary>
+    public static bool IsReplacementBus(string category)
+    {
+        var c = (category ?? "").Trim().ToLowerInvariant();
+        return c.Contains("bus") && (c.Contains("ipv") || c.Contains("i.p.v") || c.Contains("in plaats") || c.StartsWith("snelbus") || c.StartsWith("stopbus") || c == "bus");
+    }
+
     // Why there are no trains, shown on the screen (the original only logged it)
     private string lasterror;
 
@@ -181,6 +188,16 @@ public partial class TreintijdenDisplayPanel
 
                     // Type
                     string type = d.Category;
+
+                    // A bus instead of the train ("Snelbus ipv trein", "Stopbus ipv trein"): the type
+                    // says Bus and the details flash red with what NS says.
+                    bool replacementbus = IsReplacementBus(type);
+                    if (replacementbus)
+                    {
+                        warning = type.Trim();
+                        type = "Bus";
+                    }
+
                     if (d.Cancelled)
                     {
                         warning = "Rijdt vandaag niet";
@@ -190,15 +207,20 @@ public partial class TreintijdenDisplayPanel
                         for (int c = 0; c < items.GetLength(1); c++)
                             items[i, c].StartWarningFlash();
                     }
-                    else if (d.Messages.Count > 0)
+                    else if (d.Messages.Count > 0 || replacementbus)
                     {
-                        warning = Tools.StripExcessiveWhitespace(string.Join(", ", d.Messages.Select(m => m.Text)));
-                        warningserious = d.Messages.Any(m => m.Serious);
-                        if (warning.StartsWith("extra", StringComparison.InvariantCultureIgnoreCase))
+                        var parts = d.Messages.Select(m => m.Text).Where(t => !string.Equals(t.Trim(), warning, StringComparison.OrdinalIgnoreCase));
+                        warning = Tools.StripExcessiveWhitespace(string.Join(", ", (replacementbus ? new[] { warning } : Array.Empty<string>()).Concat(parts)));
+                        warningserious = replacementbus || d.Messages.Any(m => m.Serious);
+                        if (!replacementbus && warning.StartsWith("extra", StringComparison.InvariantCultureIgnoreCase))
                             warningserious = false;
                     }
                     items[i, 4].Text = type.Trim();
+                    items[i, 4].FontPt = type.Trim().Length > 11 ? smallfontexample.FontPt : direction0.FontPt;
+                    items[i, 4].InvalidateVisual();
                     items[i, 4].Visible = true;
+                    if (replacementbus)
+                        items[i, 4].StartWarningFlash();
 
                     // Determine row color
                     ColorIndex rowcolor = ColorIndex.ControlNormal;
@@ -219,7 +241,7 @@ public partial class TreintijdenDisplayPanel
                     // Any warning to show?
                     if (warning.Length > 0)
                     {
-                        items[i, 5].FontPt = warning.Length < 20 ? items[i, 4].FontPt : smallfontexample.FontPt;
+                        items[i, 5].FontPt = warning.Length < 20 ? direction0.FontPt : smallfontexample.FontPt;
                         items[i, 5].Text = warning;
                         items[i, 5].InvalidateVisual();
                         if (warningserious)
